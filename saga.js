@@ -104,12 +104,19 @@
       ['clean', '바로: 버려진 그물·낚싯줄이 바다 친구들을 다치게 해. 우리가 쓰레기를 되가져가는 이유야.'],
       ['ok', '물결이: 바닷가 안전 탐험대, 시즌 3 끝! 모두 무사히, 바다 친구들도 무사히!']],
       '다친 바다 동물은 만지지 말고 122에 알리고, 그물·줄은 꼭 되가져가요.', 'friends', '🐢 바다 친구 짝 맞추기', '카드를 두 장씩 뒤집어 같은 바다 친구를 찾아요. 적게 뒤집을수록 별이 많아요. 마지막에 문제가 하나 나와요.'],
+    ['하늘이 알려 주는 출조 날씨', [
+      ['sun', '새봄: 내일 하늘이 맑대! 그럼 바다낚시 가도 되겠지?'],
+      ['mermaid', '물결이: 하늘만 보면 안 돼. 바다에선 바람 세기(풍속)와 물결 높이(파고)를 꼭 봐야 해.'],
+      ['wave', '바로: 이 앱은 풍속 7m/s나 파고 1.5m를 넘으면 「주의」로 알려 줘. 초보는 그날 쉬는 게 좋아.'],
+      ['ok', '물결이: 풍랑주의보 같은 기상특보가 나오면 배가 나가지 않아. 출조 전날과 아침에 공식 예보를 다시 보자!']],
+      '맑아도 풍속·파고·특보를 보고, 주의 수준이면 출조를 미뤄요.', 'sky', '🌤️ 출조할까 쉴까', '예보 카드를 보고 「가요」나 「쉬어요」를 골라요. 풍속 7m/s 미만·파고 1.5m 미만·특보 없음이면 가도 돼요. 마지막에 문제가 하나 나와요.'],
   ];
   // 시즌 표: [시즌 이름, 시작 화(0부터), 끝(미포함), 배지 그림, 배지 이름, 완주 문구]
   const SEASONS = [
     ['꺼진 등대', 0, 5, '🏅⚓', '등대 지킴이', '밤바다 부표 · 쓰레기 되가져가기 · 구명조끼 · 물때 · 122 신고 — 다섯 가지 바다 약속을 모두 배웠어요.'],
     ['첫 출조 대작전', 5, 10, '🎒⭐', '첫 출조 박사', '초보 새봄이와 함께 첫 배낚시를 준비부터 귀항까지 무사히 마쳤어요.'],
     ['바닷가 안전 탐험대', 10, 15, '🦀🛟', '바닷가 안전 대장', '갯벌 물때 · 테트라포드 · 갯바위 너울 · 구조는 알리고·신고하고·던지기 · 바다 친구 지키기를 모두 배웠어요.'],
+    ['하늘과 바다 일기예보', 15, 20, '🌤️🌊', '바다 날씨 박사', '풍속·파고·특보 읽기부터 바다 날씨에 맞춘 안전한 출조 계획까지 배웠어요.'],
   ];
   const seasonOf = i => Math.max(0, SEASONS.findIndex(s => i >= s[1] && i < s[2]));
 
@@ -655,7 +662,33 @@
     return () => { on = false; timers.forEach(clearTimeout); };
   }
 
-  const GAMES = { buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
+  /* 16) 출조할까 쉴까 (시즌 4 · 16화) — 앱의 주의 기준: 풍속 7m/s · 파고 1.5m, 기상특보 */
+  function gSky(el, done) {
+    const W_LIM = 7, H_LIM = 1.5;
+    const CARDS = shuffle([['☀️', '맑음', 3, .5, ''], ['⛅', '구름 조금', 5, .8, ''], ['🌤️', '맑음', 4, 1.0, ''], ['🌥️', '흐림', 6, 1.2, ''],
+      ['☀️', '맑음', 11, 1.8, ''], ['🌬️', '구름 많음', 8, 1.0, ''], ['⛅', '구름 조금', 5, 2.0, ''], ['☀️', '맑음', 15, 3.2, '풍랑주의보']]);
+    let on = true, i = 0, miss = 0, timers = [];
+    const reason = c => c[4] ? `${c[4]}가 나오면 배가 나가지 않아요.` : c[2] >= W_LIM && c[3] >= H_LIM ? `풍속 ${c[2]}m/s, 파고 ${c[3]}m — 둘 다 주의 수준이에요.` : c[2] >= W_LIM ? `풍속 ${c[2]}m/s는 ${W_LIM}m/s 이상이라 주의예요.` : c[3] >= H_LIM ? `파고 ${c[3]}m는 ${H_LIM}m 이상이라 주의예요.` : `풍속·파고가 낮고 특보도 없어요.`;
+    function show() { if (!on) return;
+      if (i >= CARDS.length) { const s = miss === 0 ? 3 : miss <= 1 ? 2 : miss <= 2 ? 1 : 0;
+        if (!s) return done(0, `실수 ${miss}번 — 맑아도 바람·물결이 세면 쉬어요. 다시 해 봐요!`);
+        return quizBox(el, '🌤️🌊', '예보 카드를 모두 봤어요! 마지막 문제', '하늘은 맑은데 풍랑주의보가 나왔어요. 어떻게 할까요?', [['a', '맑으니까 출조한다'], ['b', '출조를 미루고 공식 특보를 확인한다'], ['c', '가까운 바다만 잠깐 나간다']], 'b',
+          { a: '특보가 나오면 배가 나가지 않아요. 하늘보다 특보가 먼저예요.', c: '가까운 바다도 바람과 파도는 똑같이 위험해요.' }, () => done(s, `정답! 예보 ${CARDS.length}장 중 ${CARDS.length - miss}장을 맞혔어요. 출조 전날과 아침에 예보를 꼭 다시 봐요.`)); }
+      const c = CARDS[i], go = c[2] < W_LIM && c[3] < H_LIM && !c[4];
+      el.innerHTML = `<div class="hud"><span>🌤️ ${i + 1} / ${CARDS.length}</span><span>❌ 실수 ${miss}</span><span class="muted">주의 기준: 풍속 ${W_LIM}m/s · 파고 ${H_LIM}m</span></div>
+        <div class="sbox" style="background:#0E2236;text-align:center"><div style="font-size:56px">${c[0]}</div><div style="font-weight:900;font-size:17px">내일 예보: ${esc(c[1])}</div>
+        <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-weight:800" data-go="${go ? 'go' : 'rest'}"><span>💨 풍속 ${c[2]}m/s</span><span>🌊 파고 ${c[3]}m</span>${c[4] ? `<span style="color:#FF8A8D">⚠️ ${esc(c[4])}</span>` : '<span class="muted">특보 없음</span>'}</div>
+        <div class="muted" data-say>출조해도 될까요?</div>
+        <div style="display:flex;gap:8px;justify-content:center"><button type="button" class="sbtn" data-a="go">🚤 가요</button><button type="button" class="sbtn" style="background:#8A2A2D;border-color:#B5474A" data-a="rest">🏠 쉬어요</button></div></div>`;
+      el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { if (!on || el.dataset.busy) return; el.dataset.busy = '1'; const ok = (b.dataset.a === 'go') === go;
+        if (ok) good(); else { miss++; bad(); }
+        el.querySelector('[data-say]').textContent = (ok ? '정답! ' : '앗! ') + reason(c) + (go ? ' 출조해도 좋아요.' : ' 오늘은 쉬어요.');
+        timers.push(setTimeout(() => { delete el.dataset.busy; i++; show(); }, ok ? 1000 : 1700)); }); }
+    show();
+    return () => { on = false; timers.forEach(clearTimeout); delete el.dataset.busy; };
+  }
+
+  const GAMES = { sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
 
   /* ---------- 화면 ---------- */
   function view(el, opts) {
