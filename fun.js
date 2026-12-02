@@ -173,10 +173,34 @@
       ['harbor', 'cast', '물결이: 엉킨 낚싯줄, 버려진 봉돌, 미끼 봉지… 하나씩 주워 담자.'],
       ['harbor', 'duo', '별이: 바다새가 낚싯줄에 걸리지 않게 끊어진 줄은 꼭 챙기기.'],
       ['harbor', 'fish', '물결이: 와, 맑아진 물에 작은 물고기 떼가 돌아왔어!'],
-      ['harbor', 'sunset', '별이: 1부 끝! 2부 「바다 밑 도시」 편도 매일 한 화씩 이어질 거야.']] }
+      ['harbor', 'sunset', '별이: 1부 끝! 2부 「바다 밑 도시」 편도 매일 한 화씩 이어질 거야.']] },
+    { t: '17화 · 바다 밑 도시로 (2부 시작)', p: [
+      ['harbor', 'duo', '물결이: 2부 시작! 오늘은 내 고향, 바다 밑 도시에 초대할게.'],
+      ['harbor', 'rocket', '별이: 로켓을 잠수정으로 바꿨어. 내려가기 전에 점검표부터 하나씩!'],
+      ['deep', 'duo', '물결이: 깊어질수록 물이 누르는 힘이 커져. 천천히 내려가야 해.'],
+      ['deep', 'duo', '별이: 와, 반짝이는 물고기들이 길을 알려 주네!'],
+      ['deep', 'sunset', '물결이: 저기 보이지? 산호 지붕이 빛나는 바다 밑 도시야.']] },
+    { t: '18화 · 산호 지붕 마을', p: [
+      ['deep', 'duo', '별이: 산호로 지은 집이라니! 만져 봐도 돼?'],
+      ['deep', 'duo', '물결이: 산호는 살아 있는 동물이야. 눈으로만 보고 만지지 않기!'],
+      ['deep', 'storm', '별이: 어? 물살이 세졌어. 닻을 내리면 멈출까?'],
+      ['deep', 'duo', '물결이: 닻이 산호를 부러뜨릴 수 있어. 모래 바닥에서만 내리자.'],
+      ['deep', 'sunset', '별이: 바다 밑에도 지켜야 할 길과 자리가 있구나.']] },
+    { t: '19화 · 떠다니는 그물', p: [
+      ['deep', 'duo', '물결이: 큰일이야. 버려진 그물이 마을 쪽으로 떠내려와!'],
+      ['deep', 'storm', '별이: 주인 없는 그물은 물고기를 계속 잡아 가둔대.'],
+      ['deep', 'duo', '물결이: 혼자 손대면 우리도 감겨. 먼저 마을에 알리고 함께 걷자.'],
+      ['deep', 'duo', '별이: 풀려난 물고기들이 빙글빙글 춤을 춰!'],
+      ['harbor', 'sunset', '물결이: 물 위에서도 똑같아. 버려진 그물을 보면 해경에 알려 줘.']] },
+    { t: '20화 · 바다풀 숲의 아기 물고기', p: [
+      ['deep', 'duo', '별이: 초록 숲이다! 바다에도 나무가 자라?'],
+      ['deep', 'duo', '물결이: 바다풀 숲이야. 아기 물고기들이 숨어서 자라는 곳이지.'],
+      ['deep', 'duo', '별이: 그래서 작은 물고기는 돌려보내고, 금어기를 지키는 거구나.'],
+      ['deep', 'duo', '물결이: 오늘은 낚싯대 대신 바다풀 심기! 하나씩 모래에 꾹꾹.'],
+      ['deep', 'sunset', '별이: 다음 화에는 도시의 등대지기를 만나러 가자!']] }
   ];
   function toonPanel(bg, act) {
-    const BG = { moon: ['#05060F', '#1B1E33', '#9A9CA6'], earth: ['#02061A', '#0B1E4A', '#3E6E9E'], mars: ['#2A0E08', '#6A2A14', '#C8643A'], ice: ['#020814', '#0F2A44', '#CFE6F2'], jupiter: ['#0A0610', '#2A1A12', '#B07A4A'], saturn: ['#1A1206', '#4A3416', '#C89A52'], neptune: ['#020A2A', '#0B2A6A', '#3A6AC8'], uranus: ['#04141A', '#0E3A44', '#7FD6D8'], pluto: ['#0A0A12', '#2A2430', '#D8C2A8'], comet: ['#01030C', '#0A1430', '#5A6A88'], asteroid: ['#06060A', '#1E1C22', '#6A625A'], titan: ['#2A1606', '#6A3A12', '#B8823A'], station: ['#02040E', '#0A1838', '#8A96AA'], venus: ['#2A1A04', '#6A4A14', '#E0B060'], mercury: ['#0A0806', '#2A2420', '#9A8E80'], sun: ['#1A0602', '#5A1A06', '#C86A2A'], harbor: ['#123A5A', '#5AA0C8', '#C8B48A'] }[bg] || ['#000', '#112', '#888'];
+    const BG = { moon: ['#05060F', '#1B1E33', '#9A9CA6'], earth: ['#02061A', '#0B1E4A', '#3E6E9E'], mars: ['#2A0E08', '#6A2A14', '#C8643A'], ice: ['#020814', '#0F2A44', '#CFE6F2'], jupiter: ['#0A0610', '#2A1A12', '#B07A4A'], saturn: ['#1A1206', '#4A3416', '#C89A52'], neptune: ['#020A2A', '#0B2A6A', '#3A6AC8'], uranus: ['#04141A', '#0E3A44', '#7FD6D8'], pluto: ['#0A0A12', '#2A2430', '#D8C2A8'], comet: ['#01030C', '#0A1430', '#5A6A88'], asteroid: ['#06060A', '#1E1C22', '#6A625A'], titan: ['#2A1606', '#6A3A12', '#B8823A'], station: ['#02040E', '#0A1838', '#8A96AA'], venus: ['#2A1A04', '#6A4A14', '#E0B060'], mercury: ['#0A0806', '#2A2420', '#9A8E80'], sun: ['#1A0602', '#5A1A06', '#C86A2A'], deep: ['#04263A', '#0E5A78', '#C8B07A'], harbor: ['#123A5A', '#5AA0C8', '#C8B48A'] }[bg] || ['#000', '#112', '#888'];
     const r = rng(bg + act); let stars = ''; for (let i = 0; i < 40; i++) stars += `<circle cx="${(r() * 400).toFixed(0)}" cy="${(r() * 150).toFixed(0)}" r="${(r() * 1.4 + .3).toFixed(1)}" fill="#fff" opacity="${(r() * .7 + .3).toFixed(2)}"/>`;
     const sky = bg === 'moon' ? '<circle cx="320" cy="55" r="26" fill="#3E7AC8"/><path d="M305 48 q8 -10 18 -2 q6 8 -4 14 q-10 4 -14 -12z" fill="#5FAA5A"/>'
       : bg === 'earth' ? '<circle cx="200" cy="300" r="190" fill="#2E6AAE"/><path d="M90 200 q40 -30 80 -6 q30 18 -10 40 q-50 10 -70 -34z M250 170 q40 -10 60 20 q-20 30 -60 10z" fill="#5FAA5A"/><circle cx="200" cy="300" r="196" fill="none" stroke="#8CD0FF" stroke-width="6" opacity=".5"/>'
@@ -193,6 +217,7 @@
       : bg === 'venus' ? '<rect width="400" height="150" fill="#F2C060" opacity=".25"/><circle cx="330" cy="46" r="26" fill="#FFF0B0" opacity=".85"/><path d="M0 120 q60 -20 120 0 t120 0 t160 0" stroke="#FFE0A0" stroke-width="10" fill="none" opacity=".35"/>'
       : bg === 'mercury' ? '<circle cx="350" cy="120" r="70" fill="#FFD27A" opacity=".9"/><circle cx="350" cy="120" r="90" fill="#FFB040" opacity=".25"/>'
       : bg === 'sun' ? '<circle cx="320" cy="80" r="80" fill="#FF9A30"/><circle cx="320" cy="80" r="104" fill="#FF7A20" opacity=".3"/><circle cx="296" cy="64" r="8" fill="#D85A10"/>'
+      : bg === 'deep' ? '<path d="M120 0 L70 150 M210 0 L200 150 M300 0 L340 150" stroke="#BFEFFF" stroke-width="16" opacity=".12"/><g fill="#F08A8A"><path d="M20 190 q0 -60 30 -70 q30 10 30 70z"/><path d="M330 188 q0 -44 22 -52 q22 8 22 52z" fill="#F5C46B"/></g><g fill="#FFF3C0"><circle cx="44" cy="156" r="5"/><circle cx="60" cy="168" r="5"/><circle cx="352" cy="164" r="4"/></g><path d="M100 190 q-8 -20 2 -36 q8 -16 0 -30 M312 190 q8 -18 -2 -32 q-8 -14 0 -26" stroke="#3FA56A" stroke-width="6" fill="none"/>'
       : bg === 'harbor' ? '<circle cx="320" cy="60" r="22" fill="#FFE6A0"/><path d="M0 150 h400 v40 H0z" fill="#2A6A9A"/><path d="M30 150 l60 0 -10 14 h-40z" fill="#F2F4F8"/><rect x="58" y="128" width="3" height="22" fill="#8A6A3A"/><path d="M61 128 l16 16 h-16z" fill="#E74C3C"/><rect x="350" y="110" width="12" height="40" fill="#F2F4F8"/><rect x="350" y="118" width="12" height="6" fill="#E74C3C"/>' : '';
     const ground = bg === 'earth' ? '' : `<path d="M0 190 Q100 170 200 186 T400 180 V260 H0Z" fill="${BG[2]}"/><path d="M0 214 Q120 200 260 214 T400 210 V260 H0Z" fill="#000" opacity=".18"/>`
       + (bg === 'moon' ? '<ellipse cx="90" cy="222" rx="30" ry="7" fill="#000" opacity=".25"/><ellipse cx="300" cy="232" rx="44" ry="9" fill="#2A4A7A" opacity=".8"/>' : '')

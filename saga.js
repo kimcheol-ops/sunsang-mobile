@@ -110,6 +110,12 @@
       ['wave', '바로: 이 앱은 풍속 7m/s나 파고 1.5m를 넘으면 「주의」로 알려 줘. 초보는 그날 쉬는 게 좋아.'],
       ['ok', '물결이: 풍랑주의보 같은 기상특보가 나오면 배가 나가지 않아. 출조 전날과 아침에 공식 예보를 다시 보자!']],
       '맑아도 풍속·파고·특보를 보고, 주의 수준이면 출조를 미뤄요.', 'sky', '🌤️ 출조할까 쉴까', '예보 카드를 보고 「가요」나 「쉬어요」를 골라요. 풍속 7m/s 미만·파고 1.5m 미만·특보 없음이면 가도 돼요. 마지막에 문제가 하나 나와요.'],
+    ['안개가 낀 아침', [
+      ['boat', '새봄: 어? 바다가 하얗게 변했어. 앞이 하나도 안 보여!'],
+      ['mermaid', '물결이: 바다 안개야. 1km 앞도 안 보일 만큼 짙으면 안개라고 불러. 이럴 땐 배가 못 나갈 수도 있어.'],
+      ['angler', '바로: 바다에서 만나면 속도를 줄이고, 불을 켜고, 소리를 잘 들어야 해. 우리는 구명조끼 입고 자리에 앉아 있자.'],
+      ['ok', '물결이: 안개는 걷힐 때까지 기다리면 돼. 선장님과 해경 안내를 따르면 안심!']],
+      '안개가 끼면 서두르지 말고 천천히, 선장님·해경 안내에 따라 기다려요.', 'fog', '🌫️ 안개 속 조심조심', '위·아래·옆으로 한 칸씩 움직여 항구(⚓)까지 가요(화면 누르기 · 화살표 키). 숫자는 둘레 여덟 칸에 숨은 바위 수예요. 「소리 듣기」로 바로 옆 네 칸을 살필 수 있어요.'],
   ];
   // 시즌 표: [시즌 이름, 시작 화(0부터), 끝(미포함), 배지 그림, 배지 이름, 완주 문구]
   const SEASONS = [
@@ -688,7 +694,43 @@
     return () => { on = false; timers.forEach(clearTimeout); delete el.dataset.busy; };
   }
 
-  const GAMES = { sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
+  /* 17) 안개 속 조심조심 (시즌 4 · 17화) — 숫자 단서로 숨은 바위를 피해 항구까지 */
+  function gFog(el, done) {
+    const R = 6, C = 5, ROCKS = 8, at = (r, c) => r * C + c, inB = (r, c) => r >= 0 && r < R && c >= 0 && c < C;
+    let on = true, r = R - 1, c = 2, hits = 0, ears = 4, timers = [], msg = '안개가 짙어요. 천천히 한 칸씩!';
+    // 안전한 길을 먼저 정하고(아래 → 위), 남은 칸에만 바위를 숨김 — 언제나 갈 수 있는 길이 있음
+    const path = new Set([at(R - 1, 2)]); { let pr = R - 1, pc = 2; while (pr > 0) { const d = Math.floor(Math.random() * 3); if (d === 0 && pc > 0) pc--; else if (d === 1 && pc < C - 1) pc++; else pr--; path.add(at(pr, pc)); } }
+    const goal = [...path].pop(), rest = shuffle([...Array(R * C).keys()].filter(k => !path.has(k) && k !== at(R - 1, 1) && k !== at(R - 1, 3)));
+    const rock = new Set(rest.slice(0, ROCKS)), seen = new Set([at(r, c)]), found = new Set();
+    const near = (y, x) => { let n = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dy || dx) && inB(y + dy, x + dx) && rock.has(at(y + dy, x + dx))) n++; return n; };
+    const adj = (y, x) => Math.abs(y - r) + Math.abs(x - c) === 1;
+    function draw() {
+      el.innerHTML = `<div class="hud"><span>🛟 하트 ${'❤️'.repeat(3 - hits)}${'🖤'.repeat(hits)}</span><span>👂 소리 듣기 ${ears}번</span></div>
+        <div class="sbox" style="background:#0E2236"><div style="text-align:center;font-weight:800" data-say>${esc(msg)}</div>
+        <div data-fog style="display:grid;grid-template-columns:repeat(${C},minmax(0,1fr));gap:5px;width:100%;max-width:340px;margin:0 auto">${[...Array(R * C).keys()].map(k => { const y = Math.floor(k / C), x = k % C, me = y === r && x === c, s = seen.has(k), f = found.has(k);
+          return `<button type="button" data-c="${k}" ${adj(y, x) ? '' : 'tabindex="-1"'} aria-label="${me ? '내 배' : f ? '바위' : k === goal ? '항구' : s ? '지나온 물, 둘레 바위 ' + near(y, x) : '안개'}" style="aspect-ratio:1;border-radius:10px;font:800 18px inherit;color:#fff;cursor:pointer;touch-action:manipulation;border:2px solid ${adj(y, x) ? '#F5C46B' : '#3A4652'};background:${me ? '#1F6C80' : f ? '#4A3A34' : s ? '#16405E' : '#6E7F8E'}">${me ? '🚤<span style="font-size:12px">' + near(y, x) + '</span>' : f ? '🪨' : k === goal ? '⚓' : s ? near(y, x) || '·' : '🌫️'}</button>`; }).join('')}</div>
+        <div style="display:flex;justify-content:center"><button type="button" class="sbtn" data-ear ${ears ? '' : 'disabled'}>👂 소리 듣기</button></div></div>`;
+      el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => go(Math.floor(+b.dataset.c / C), +b.dataset.c % C));
+      el.querySelector('[data-ear]').onclick = listen;
+    }
+    function listen() { if (!on || !ears) return; ears--; let n = 0;
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dy, dx]) => { const y = r + dy, x = c + dx; if (!inB(y, x)) return; const k = at(y, x); if (rock.has(k)) { found.add(k); n++; } else seen.add(k); });
+      msg = n ? `철썩! 바로 옆에 바위 ${n}개가 있어요.` : '조용해요. 바로 옆 네 칸은 안전해요.'; beep(520, .1); draw(); }
+    function go(y, x) { if (!on || !inB(y, x) || !adj(y, x)) return; const k = at(y, x);
+      if (found.has(k)) { msg = '거긴 바위예요. 돌아가요!'; draw(); return; }
+      if (rock.has(k)) { found.add(k); hits++; bad(); msg = '쿵! 바위예요. 더 천천히 살펴요.'; draw();
+        if (hits >= 3) { on = false; timers.push(setTimeout(() => done(0, '바위에 세 번 부딪혔어요. 숫자와 소리를 살피며 다시 해 봐요!'), 700)); } return; }
+      r = y; c = x; seen.add(k); beep(440, .06);
+      if (k === goal) { on = false; good(); const s = 3 - hits;
+        return quizBox(el, '🌫️⚓', '항구에 도착했어요! 마지막 문제', '바다에 짙은 안개가 끼었어요. 어떻게 할까요?', [['a', '안개가 더 짙어지기 전에 빨리 달린다'], ['b', '속도를 줄이고 선장님·해경 안내에 따라 기다린다'], ['c', '앞을 보려고 뱃머리에 올라선다']], 'b',
+          { a: '앞이 안 보일 때 빨리 달리면 부딪히기 쉬워요.', c: '뱃머리는 떨어지기 쉬워요. 자리에 앉아 손잡이를 잡아요.' }, () => done(s, `정답! 바위에 ${hits}번 부딪히고 항구까지 왔어요.`)); }
+      const n = near(r, c); msg = n ? `둘레에 바위 ${n}개가 숨어 있어요.` : '둘레에 바위가 없어요.'; draw(); }
+    const kd = e => { const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key]; if (!d || !on || !el.isConnected) return; e.preventDefault(); go(r + d[0], c + d[1]); };
+    addEventListener('keydown', kd); draw();
+    return () => { on = false; removeEventListener('keydown', kd); timers.forEach(clearTimeout); };
+  }
+
+  const GAMES = { fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
 
   /* ---------- 화면 ---------- */
   function view(el, opts) {
