@@ -12,6 +12,7 @@ window.TODAY_DATA = {
   // 조과: 오늘 올라온 것이 없으면 이번 주(7일)를 보여 줍니다. source: 휴대폰 수첩 / 선장 등록 / 조황 수첩 / 사용자 직접
   // 공개 조황 요약(⑤-2): 공개 글에서 어디·어종·마릿수·봉돌만 요약 + 출처 링크. 못 찾으면 비워 둠(지어내지 않음)
   reportsAt: '2026-12-02 검색 — 날짜·장소·어종·마릿수가 함께 확인된 공개 글 1건(업체 글 기준), 나머지는 마릿수가 없어 목록 링크만',
+  reportStat: { checked: 4, withCount: 1 },   // 열어 본 글 수 · 마릿수가 적힌 글 수
   reports: [
     { day: '2026-12-02', region: '당진', port: '한진포구', sp: '우럭', count: '1인 몇 마리~15수 이상(사람마다 다름, 업체 글)', sinker: '', url: 'https://thefishing.kr/gallery/ship.php?list=1&page=1&wr_uid=2046580' },
   ],

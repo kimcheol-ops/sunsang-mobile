@@ -4,7 +4,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const VERSION = '9.9-mobile';
+const VERSION = '10.0-mobile';
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
              set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
@@ -73,7 +73,7 @@ function renderHmi() {
     $('dayText').textContent = `판정 날짜 ${best.day} (04~16시 예보) · Open-Meteo 모델`;
   }
   renderHazard();
-  $('regions').innerHTML = rs.map((x, i) => `<div class="rrow" data-i="${results.list.indexOf(x)}"><div><b>${esc(x.r.name)}</b><small>${esc(x.r.prov)} · ${x.s == null ? '예보 없음' : `풍속 ${x.wind.toFixed(1)} · 파고 ${x.wave.toFixed(1)}${curSst(x) != null ? ` · 수온 ${curSst(x).toFixed(1)}℃` : ''}${x.rain >= 0 ? ' · 비' : ''}`}</small></div>
+  $('regions').innerHTML = rs.map((x, i) => `<div class="rrow" data-i="${results.list.indexOf(x)}"><div><b>${esc(x.r.name)}</b><small>${esc(x.r.prov)} · ${x.s == null ? '예보 없음' : `풍속 ${x.wind.toFixed(1)} · 파고 ${x.wave.toFixed(1)}${curSst(x) != null ? ` · 수온 ${curSst(x).toFixed(1)}℃` : ''}${x.rain >= 0 ? ' · 비' : ''}`}${earlyBack(x) ? `<br><span style="color:var(--warn)">⏰ ${earlyBack(x).hr}시쯤부터 나빠짐 — 일찍 귀항할 수 있어요(예보)</span>` : ''}</small></div>
     <span class="small ${x.g}">${hzIcon(x)}${x.s == null ? '' : x.best === '조건 충족 없음' ? '—' : x.best.slice(0, 5)}</span><span class="pill ${x.g}">${x.s ?? '—'}</span></div>`).join('');
   document.querySelectorAll('#regions .rrow').forEach(el => el.onclick = () => showDetail(results.list[+el.dataset.i]));
   drawPins();
@@ -87,6 +87,7 @@ function showDetail(x) {
     <dl><dt>출조 지수</dt><dd class="${x.g}"><b>${x.s ?? '—'} ${x.g}</b></dd><dt>최대 풍속</dt><dd>${x.wind != null ? x.wind.toFixed(1) + ' m/s' : '—'}</dd>
     <dt>최대 파고</dt><dd>${x.wave != null ? x.wave.toFixed(1) + ' m' : '—'}</dd><dt>비</dt><dd>${x.rain >= 0 ? `있음 (최대 ${x.rain}mm/h)` : '없음'}</dd>
     <dt>수온</dt><dd>${sst ? `${sst.sst.toFixed(1)} ℃ · ${K.tempAdvice(sst.sst).label}<br><small>잘 무는 어종: ${K.tempAdvice(sst.sst).best.join(' · ') || '—'}</small>` : '—'}</dd><dt>최적 시간</dt><dd>${esc(x.best || '—')}</dd><dt>물때</dt><dd>${esc(mulText(x.r.sea === '서해' ? 7 : 8))}</dd></dl>
+    ${earlyBack(x) ? `<div class="small" style="color:var(--warn)"><b>⏰ 점심 전 귀항 가능성(예보)</b> ${esc(earlyTxt(earlyBack(x)))}. 선장님·해경 판단을 따르세요.</div>` : ''}
     <div class="hours">${hrs.map(h => `<div class="${(h.wind ?? 99) <= 5 && (h.wave ?? 9) < 1 ? 'good' : ''}"><b>${h.hr}시</b><br>${(h.wind ?? 0).toFixed(0)}m/s<br>${h.wave != null ? h.wave.toFixed(1) + 'm' : '—'}</div>`).join('')}</div>
     <div class="small muted">초록 칸 = 풍속 5m/s 이하·파고 1m 미만. 출항 여부는 선장·해경 통제를 따르세요.</div>${detailExtra(x)}`;
   d.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -226,6 +227,18 @@ function renderHazard() {
     (all.length > 1 ? `<br><span class="muted">그 밖에 ${all.slice(1, 5).map(o => `${esc(o.x.r.name)}(${o.h.label})`).join(', ')}</span>` : '') +
     `<br><span class="muted">기준: 주의 풍속 7·파고 1.5 / 경고 10·2 / 위험 14·3 (풍랑주의보 수준). 공식 특보는 기상청에서 확인하세요.</span>`;
 }
+
+// ⏰ 점심 전 귀항 가능성(허락 2026-12-02): 오전(6~10시)은 괜찮다가 11~16시에 주의 기준(풍속 7·파고 1.5) 이상으로 커지는 날 — 예보일 뿐
+function earlyBack(x) {
+  if (!x || !x.day || !x.hours) return null;
+  const D = x.hours.filter(h => h.day === x.day), am = D.filter(h => h.hr >= 6 && h.hr <= 10), pm = D.filter(h => h.hr >= 11 && h.hr <= 16), now = new Date();
+  if (am.length < 4 || pm.length < 4) return null;
+  const mx = (a, k) => Math.max(...a.map(h => h[k] ?? 0)), aw = mx(am, 'wind'), av = mx(am, 'wave');
+  if (aw >= 7 || av >= 1.5) return null;   // 아침부터 나쁜 날은 위험 알림이 따로 알려 줌
+  const hit = pm.find(h => ((h.wind ?? 0) >= 7 && (h.wind ?? 0) - aw >= 2) || ((h.wave ?? 0) >= 1.5 && (h.wave ?? 0) - av >= .4));
+  return hit && new Date(`${x.day}T${String(hit.hr).padStart(2, '0')}:00:00`) > now ? { hr: hit.hr, aw, av, pw: mx(pm, 'wind'), pv: mx(pm, 'wave') } : null;
+}
+const earlyTxt = e => `${e.hr}시쯤부터 바람·파도가 커져요 (바람 ${e.aw.toFixed(0)}→${e.pw.toFixed(0)}m/s · 파고 ${e.av.toFixed(1)}→${e.pv.toFixed(1)}m)`;
 
 // ② 지역 상세에 솔루나·입질 지수·위험 구간
 function detailExtra(x) {

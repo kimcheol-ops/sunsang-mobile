@@ -301,6 +301,7 @@
       const by = {}; rows.forEach(r => (by[r.sp] = by[r.sp] || []).push(r));
       const q = encodeURIComponent(region.name + ' 선상 조황');
       $('f-rep').innerHTML = `<h3>📰 공개 조황 요약 <span>${esc(TD.reportsAt || '')}</span></h3>
+        ${TD.reportStat && TD.reportStat.checked ? `<div class="small">🔎 열어 본 글 <b>${+TD.reportStat.checked}건</b> 중 마릿수가 적힌 글 <b>${+TD.reportStat.withCount}건</b> — 나머지는 마릿수가 적혀 있지 않아요.</div>` : ''}
         ${rows.length ? Object.entries(by).map(([sp, rs]) => `<div><b>🐟 ${esc(sp)}</b>${rs.slice(0, 3).map(r => `<div class="small">${esc(String(r.day).slice(5))} · ${esc(r.region)} ${esc(r.port || '')} · ${esc(r.count || '')}${r.sinker ? ' · 봉돌 ' + esc(r.sinker) : ''} <a href="${esc(r.url)}" target="_blank" rel="noopener">출처</a></div>`).join('')}</div>`).join('')
           : `<div class="small">이번 주에 찾은 공개 조황 글이 아직 없어요. 매일 아침 공개된 글을 찾아 <b>어디·어종·마릿수·봉돌</b>만 짧게 요약해 출처와 함께 올려요.</div>`}
         <div class="row"><a class="btn" href="https://search.naver.com/search.naver?query=${q}" target="_blank" rel="noopener">🔎 네이버에서 ${esc(region.name)} 조황</a><a class="btn" href="https://search.daum.net/search?q=${q}" target="_blank" rel="noopener">🔎 다음에서</a></div>

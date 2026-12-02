@@ -192,6 +192,7 @@
       <div class="small" id="lgLegal" role="status"></div>
       <button class="btn primary" id="lgSave">기록 저장</button>
       <div class="small muted" id="lgMsg"></div></section>
+    <section class="card"><h2>🎟 이번 출조 한 장 <small>비용·준비물 · 이 기기에만</small></h2><div id="tripSheet" style="display:grid;gap:10px"></div></section>
     <section class="card"><h2>📊 내 낚시 통계</h2><div id="logStats"></div></section>
     <section class="card"><h2>최근 기록 <small>최근 50건</small></h2><div class="rgrid" id="logList"></div>
       <button class="btn" id="lgCsv">⬇ CSV로 내보내기(엑셀)</button></section>
@@ -210,6 +211,7 @@
       <div class="small">조황 기록·전국 조황 지도·주간 낚시왕 순위는 <b>바다 조황 수첩</b>(claude.ai)에서 함께 씁니다.</div>
       <a class="btn" style="display:grid;place-items:center;text-decoration:none" href="https://claude.ai/artifact/NrW6xWoMdhdBcQ3Fhgo4Zz" target="_blank" rel="noopener">🎣 바다 조황 수첩 열기</a>
       <div class="small muted">PC의 출조 관제 우주 프로는 매일 04:00 자동 수집 브리핑(daily 폴더), 해경 주어장, 선박 수첩, CCTV, 주차장까지 다룹니다.</div></section>
+    <section class="card"><h2>🔓 내 기록 내보내기 · 다시 넣기</h2><div id="backupBox" style="display:grid;gap:8px"></div></section>
     <section class="card"><h2>정보</h2><div class="small muted" id="about"></div></section>
   </div>
 </main>
@@ -250,6 +252,7 @@
 <script src="promo.js"></script>
 <script src="fun.js"></script>
 <script src="app.js"></script>
+<script src="mine.js"></script>
 <script src="stats.js"></script>
 </body>
 </html>

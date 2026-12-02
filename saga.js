@@ -40,8 +40,8 @@
       ['night', '바로: 부품을 끼웠어요! 그런데 불빛 신호 순서를 맞춰야 켜진대요.'],
       ['mermaid', '물결이: 등대마다 깜빡이는 방식이 달라. 배들은 그걸 보고 어느 등대인지 알아.'],
       ['sun', '(등대가 다시 반짝! 고깃배들이 줄지어 항구로 돌아온다)'],
-      ['ok', '물결이: 해냈다! 바다에서 위급할 땐 해양경찰 122. 시즌 1 끝, 또 만나!']],
-      '바다에서 위급하면 해양경찰 122, 육지는 119.', 'lamp', '💡 등대 불빛 기억하기', '등대 불빛이 켜지는 순서를 기억해서 똑같이 눌러요. 6개까지 맞히면 등대가 켜져요.'],
+      ['ok', '물결이: 해냈다! 바다에서 위급할 땐 119! 시즌 1 끝, 또 만나!']],
+      '바다에서도 육지에서도 위급하면 119(해경에 이어 줘요).', 'lamp', '💡 등대 불빛 기억하기', '등대 불빛이 켜지는 순서를 기억해서 똑같이 눌러요. 6개까지 맞히면 등대가 켜져요.'],
     // ── 시즌 2 「첫 출조 대작전」 (2026-11-27~, 매일 한 화) ──
     ['출조 전날 밤', [
       ['angler', '새봄: 바로 형! 나 내일 처음으로 배낚시 가! 뭘 챙겨야 해?'],
@@ -95,15 +95,15 @@
     ['겨울 바다와 구명환', [
       ['night', '새봄: 으, 겨울 바다는 바람이 너무 차가워…'],
       ['mermaid', '물결이: 겨울엔 옷을 여러 겹, 젖으면 바로 갈아입기. 손발이 떨리면 따뜻한 곳에서 쉬자.'],
-      ['boat', '바로: 누가 물에 빠지면 직접 뛰어들지 말고, 크게 알리고 122 신고! 구명환이나 물에 뜨는 걸 던져 줘.'],
+      ['boat', '바로: 누가 물에 빠지면 직접 뛰어들지 말고, 크게 알리고 119 신고! 구명환이나 물에 뜨는 걸 던져 줘.'],
       ['ok', '물결이: 구조는 「알리고·신고하고·던지기」. 뛰어들면 두 사람 다 위험해져.']],
-      '물에 빠진 사람을 보면 뛰어들지 말고 알리고, 122 신고, 뜨는 것을 던져요.', 'rescue', '🛟 구명환 던지기', '먼저 문제를 풀고, 움직이는 표시가 친구 위에 올 때 「던지기」를 눌러요(스페이스 키도 돼요). 5번 중 3번 이상 맞히면 성공!'],
+      '물에 빠진 사람을 보면 뛰어들지 말고 알리고, 119 신고, 뜨는 것을 던져요.', 'rescue', '🛟 구명환 던지기', '먼저 문제를 풀고, 움직이는 표시가 친구 위에 올 때 「던지기」를 눌러요(스페이스 키도 돼요). 5번 중 3번 이상 맞히면 성공!'],
     ['바다 친구 지키기', [
       ['fish', '새봄: 어, 바닷가에 바다거북이 다친 채로 있어!'],
-      ['mermaid', '물결이: 만지거나 데려가지 말고, 그대로 두고 122에 알리자. 다친 바다 동물은 전문가가 돌봐야 해.'],
+      ['mermaid', '물결이: 만지거나 데려가지 말고, 그대로 두고 119에 알리자. 다친 바다 동물은 전문가가 돌봐야 해.'],
       ['clean', '바로: 버려진 그물·낚싯줄이 바다 친구들을 다치게 해. 우리가 쓰레기를 되가져가는 이유야.'],
       ['ok', '물결이: 바닷가 안전 탐험대, 시즌 3 끝! 모두 무사히, 바다 친구들도 무사히!']],
-      '다친 바다 동물은 만지지 말고 122에 알리고, 그물·줄은 꼭 되가져가요.', 'friends', '🐢 바다 친구 짝 맞추기', '카드를 두 장씩 뒤집어 같은 바다 친구를 찾아요. 적게 뒤집을수록 별이 많아요. 마지막에 문제가 하나 나와요.'],
+      '다친 바다 동물은 만지지 말고 119에 알리고, 그물·줄은 꼭 되가져가요.', 'friends', '🐢 바다 친구 짝 맞추기', '카드를 두 장씩 뒤집어 같은 바다 친구를 찾아요. 적게 뒤집을수록 별이 많아요. 마지막에 문제가 하나 나와요.'],
     ['하늘이 알려 주는 출조 날씨', [
       ['sun', '새봄: 내일 하늘이 맑대! 그럼 바다낚시 가도 되겠지?'],
       ['mermaid', '물결이: 하늘만 보면 안 돼. 바다에선 바람 세기(풍속)와 물결 높이(파고)를 꼭 봐야 해.'],
@@ -119,7 +119,7 @@
   ];
   // 시즌 표: [시즌 이름, 시작 화(0부터), 끝(미포함), 배지 그림, 배지 이름, 완주 문구]
   const SEASONS = [
-    ['꺼진 등대', 0, 5, '🏅⚓', '등대 지킴이', '밤바다 부표 · 쓰레기 되가져가기 · 구명조끼 · 물때 · 122 신고 — 다섯 가지 바다 약속을 모두 배웠어요.'],
+    ['꺼진 등대', 0, 5, '🏅⚓', '등대 지킴이', '밤바다 부표 · 쓰레기 되가져가기 · 구명조끼 · 물때 · 119 신고 — 다섯 가지 바다 약속을 모두 배웠어요.'],
     ['첫 출조 대작전', 5, 10, '🎒⭐', '첫 출조 박사', '초보 새봄이와 함께 첫 배낚시를 준비부터 귀항까지 무사히 마쳤어요.'],
     ['바닷가 안전 탐험대', 10, 15, '🦀🛟', '바닷가 안전 대장', '갯벌 물때 · 테트라포드 · 갯바위 너울 · 구조는 알리고·신고하고·던지기 · 바다 친구 지키기를 모두 배웠어요.'],
     ['하늘과 바다 일기예보', 15, 20, '🌤️🌊', '바다 날씨 박사', '풍속·파고·특보 읽기부터 바다 날씨에 맞춘 안전한 출조 계획까지 배웠어요.'],
@@ -384,7 +384,7 @@
     return () => { on = false; cancelAnimationFrame(raf); stopR(); };
   }
 
-  /* 5) 등대 불빛 기억하기 + 122 퀴즈 */
+  /* 5) 등대 불빛 기억하기 + 119 퀴즈 */
   function gLamp(el, done) {
     const L = [['빨강', '#FF5A5A', 392], ['초록', '#3BD67A', 494], ['노랑', '#FFD34E', 587], ['하양', '#F4F7FA', 659]];
     let seq = [], inp = 0, lives = 3, busy = true, on = true, timers = [];
@@ -398,8 +398,8 @@
     el.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { if (busy || !on) return; const i = +b.dataset.l; flash(i, 220);
       if (i !== seq[inp]) { lives--; bad(); hud(); if (lives <= 0) { busy = true; timers.push(setTimeout(() => done(0, '불빛 순서가 헷갈렸어요. 천천히 다시 해 봐요!'), 500)); return; } say('앗, 순서가 달라요! 다시 보여 줄게요'); busy = true; timers.push(setTimeout(play, 900)); return; }
       inp++; if (inp === seq.length) { busy = true; if (seq.length >= 6) { good(); timers.push(setTimeout(quiz, 700)); } else { say('좋아요!'); timers.push(setTimeout(grow, 800)); } } });
-    function quiz() { if (!on) return; el.innerHTML = `<div class="sbox" style="text-align:center"><div class="badge">💡✨</div><b>등대가 켜졌어요! 마지막 문제</b><div>바다에서 사람이 물에 빠졌을 때 해양경찰에 신고하는 번호는?</div><div class="quiz">${['119', '122', '112', '114'].map(n => `<button type="button" class="sbtn ghost" data-q="${n}">${n}</button>`).join('')}</div><div class="muted" data-qm></div></div>`;
-      el.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { if (b.dataset.q === '122') { good(); done(lives, '정답! 바다 사고는 122(해양경찰), 육지 화재·응급은 119예요.'); } else { bad(); el.querySelector('[data-qm]').textContent = b.dataset.q === '119' ? '119도 도와주지만, 바다에서는 해양경찰 122가 가장 빨라요. 다시 골라 보세요.' : '다시 골라 보세요. (112는 경찰, 114는 안내)'; } }); }
+    function quiz() { if (!on) return; el.innerHTML = `<div class="sbox" style="text-align:center"><div class="badge">💡✨</div><b>등대가 켜졌어요! 마지막 문제</b><div>바다에서 사람이 물에 빠졌을 때 가장 먼저 신고할 번호는?</div><div class="quiz">${['119', '122', '112', '114'].map(n => `<button type="button" class="sbtn ghost" data-q="${n}">${n}</button>`).join('')}</div><div class="muted" data-qm></div></div>`;
+      el.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { if (b.dataset.q === '119') { good(); done(lives, '정답! 바다 사고도 119예요. 119가 해양경찰에 바로 이어 줘요.'); } else { bad(); el.querySelector('[data-qm]').textContent = b.dataset.q === '122' ? '122는 예전 해양 신고 번호예요. 2016년에 119로 합쳐졌어요. 다시 골라 보세요.' : '다시 골라 보세요. (112는 경찰, 114는 안내)'; } }); }
     seq = [Math.random() * 4 | 0, Math.random() * 4 | 0]; grow();
     return () => { on = false; timers.forEach(clearTimeout); };
   }
@@ -625,7 +625,7 @@
   /* 14) 구명환 던지기 (시즌 3 · 14화) */
   function gRescue(el, done) {
     let on = true, iv = 0, timers = [];
-    quizBox(el, '🆘', '친구가 물에 빠졌어요!', '가장 먼저 어떻게 할까요?', [['a', '바로 뛰어들어 구한다'], ['b', '크게 알리고 122 신고, 뜨는 것 찾기'], ['c', '사진부터 찍는다']], 'b',
+    quizBox(el, '🆘', '친구가 물에 빠졌어요!', '가장 먼저 어떻게 할까요?', [['a', '바로 뛰어들어 구한다'], ['b', '크게 알리고 119 신고, 뜨는 것 찾기'], ['c', '사진부터 찍는다']], 'b',
       { a: '뛰어들면 두 사람 모두 위험해져요.', c: '먼저 알리고 신고해야 해요.' }, () => timers.push(setTimeout(throwing, 500)));
     function throwing() { if (!on) return;
       const TRIES = 5; let tri = 0, hit = 0, m = 10, dir = 1, px = 30 + Math.random() * 40, pv = (Math.random() < .5 ? -1 : 1) * .25, busy = false;
@@ -660,9 +660,9 @@
     el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { if (!on || lock || b.dataset.open) return; const c = deck[+b.dataset.m];
       b.dataset.open = '1'; b.textContent = c.e; b.setAttribute('aria-label', c.n); open.push(b);
       if (open.length < 2) return; moves++; const [x, y] = open; open = [];
-      if (x.dataset.k === y.dataset.k) { found++; good(); x.dataset.done = y.dataset.done = 'true'; say(`${c.n} 찾았어요! 다치거나 그물에 걸린 바다 친구는 만지지 말고 122에 알려요.`); H();
+      if (x.dataset.k === y.dataset.k) { found++; good(); x.dataset.done = y.dataset.done = 'true'; say(`${c.n} 찾았어요! 다치거나 그물에 걸린 바다 친구는 만지지 말고 119에 알려요.`); H();
         if (found === F.length) timers.push(setTimeout(() => { const s = moves <= 10 ? 3 : moves <= 14 ? 2 : 1;
-          quizBox(el, '🐢💙', '모두 찾았어요! 마지막 문제', '바닷가에서 다친 바다거북을 발견하면?', [['a', '집에 데려가 돌본다'], ['b', '만지지 말고 122에 알린다'], ['c', '바다로 밀어 넣는다']], 'b',
+          quizBox(el, '🐢💙', '모두 찾았어요! 마지막 문제', '바닷가에서 다친 바다거북을 발견하면?', [['a', '집에 데려가 돌본다'], ['b', '만지지 말고 119에 알린다'], ['c', '바다로 밀어 넣는다']], 'b',
             { a: '바다 동물은 전문가가 돌봐야 해요.', c: '다친 동물을 옮기면 더 다칠 수 있어요.' }, () => done(s, `정답! 바다 친구 짝 ${F.length}개를 ${moves}번 만에 찾았어요.`)); }, 600)); }
       else { lock = true; bad(); H(); timers.push(setTimeout(() => { [x, y].forEach(z => { delete z.dataset.open; z.textContent = '🌊'; z.setAttribute('aria-label', '뒤집힌 카드'); }); lock = false; }, 700)); } });
     return () => { on = false; timers.forEach(clearTimeout); };

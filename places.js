@@ -993,7 +993,7 @@
       $('fclear').onclick = () => { stopFinder(); setTrip(null); body(); };
       $('fdetail').onclick = $('frep').onclick = () => { stopFinder(); st.tab = 'boat'; st.sel = x.id; st.region = '전체'; st.sea = '전체'; st.sp = '전체'; st.need = false; render(); };
       $('fshare').onclick = async () => { const tgt = m || x;
-        const txt = `[출조 알림] ${t.d ? md(t.d) : ''} ${x.name} (${x.region} ${x.port || ''})\n집결 ${x.meet || '출항 30분 전'}${x.depart ? ` · 출항 ${x.depart}` : ''}${x.ret ? ` · 입항 ${x.ret}` : ''}\n${x.phone ? '선장 연락처 ' + x.phone + '\n' : ''}승선 위치: https://map.kakao.com/link/map/${encodeURIComponent(x.name)},${tgt.lat.toFixed(5)},${tgt.lon.toFixed(5)}\n비상시 해양경찰 122`;
+        const txt = `[출조 알림] ${t.d ? md(t.d) : ''} ${x.name} (${x.region} ${x.port || ''})\n집결 ${x.meet || '출항 30분 전'}${x.depart ? ` · 출항 ${x.depart}` : ''}${x.ret ? ` · 입항 ${x.ret}` : ''}\n${x.phone ? '선장 연락처 ' + x.phone + '\n' : ''}승선 위치: https://map.kakao.com/link/map/${encodeURIComponent(x.name)},${tgt.lat.toFixed(5)},${tgt.lon.toFixed(5)}\n비상시 신고 119`;
         try { if (navigator.share) await navigator.share({ title: '출조 알림', text: txt }); else { await navigator.clipboard.writeText(txt); say('출조 정보를 복사했습니다. 문자·카톡에 붙여 넣으세요.'); } ck[ckKey + '|share'] = true; localStorage.setItem('places.tripck', JSON.stringify(ck)); } catch (e) {} };
       if ($('fgoBoat')) $('fgoBoat').onclick = () => startFinder(m, x.name + ' 승선 위치');
       if ($('fgoPark')) $('fgoPark').onclick = () => startFinder({ lat: p.lat, lon: p.lon }, '주차장');
