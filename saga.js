@@ -116,6 +116,18 @@
       ['angler', '바로: 바다에서 만나면 속도를 줄이고, 불을 켜고, 소리를 잘 들어야 해. 우리는 구명조끼 입고 자리에 앉아 있자.'],
       ['ok', '물결이: 안개는 걷힐 때까지 기다리면 돼. 선장님과 해경 안내를 따르면 안심!']],
       '안개가 끼면 서두르지 말고 천천히, 선장님·해경 안내에 따라 기다려요.', 'fog', '🌫️ 안개 속 조심조심', '위·아래·옆으로 한 칸씩 움직여 항구(⚓)까지 가요(화면 누르기 · 화살표 키). 숫자는 둘레 여덟 칸에 숨은 바위 수예요. 「소리 듣기」로 바로 옆 네 칸을 살필 수 있어요.'],
+    ['천둥이 들리면', [
+      ['night', '새봄: 저 멀리 번쩍! 그런데 소리는 한참 뒤에 들려.'],
+      ['mermaid', '물결이: 빛은 바로 오고 소리는 1초에 약 340m를 가. 번쩍하고 3초 뒤 쾅이면 약 1km 떨어진 곳이야.'],
+      ['angler', '바로: 천둥이 들리면 번개가 닿을 만큼 가까운 거야. 낚싯대는 바로 내려놓고, 배에선 선실로 들어가자.'],
+      ['ok', '물결이: 마지막 천둥이 그치고도 30분은 기다렸다가 다시 나가자. 서두르지 않는 게 낚시꾼의 실력!']],
+      '천둥이 들리면 낚싯대를 내려놓고 실내·선실로, 그친 뒤 30분 기다려요.', 'thunder', '⚡ 번쩍, 몇 초 뒤 쾅?', '번개가 번쩍이면 「쾅」이 들릴 때까지 초를 세어 거리를 맞혀요(3초 ≈ 1km). 마지막에 문제가 하나 나와요.'],
+    ['날씨에 맞춘 출조 계획', [
+      ['sun', '새봄: 이번 주말엔 꼭 낚시 가고 싶어! 뭐부터 하면 돼?'],
+      ['mermaid', '물결이: 전날 예보를 보고, 출발하는 아침에 한 번 더 봐. 날씨는 하루 사이에도 바뀌거든.'],
+      ['boat', '바로: 집에는 어디로 가서 언제 오는지 알려 두고, 바다에선 선장님이 「오늘은 못 나가요」하면 그 말을 따르자.'],
+      ['ok', '물결이: 계획을 세우고, 다시 확인하고, 안 되면 미루는 것. 그게 시즌 4의 날씨 박사 약속이야!']],
+      '전날·당일 아침 예보 확인 → 집에 일정 알리기 → 선장님 결정 따르기.', 'plan', '🗓️ 출조 계획 순서 맞히기', '출조 준비를 순서대로 눌러요. 다 맞히면 「이럴 땐?」 문제 4개가 나와요.'],
   ];
   // 시즌 표: [시즌 이름, 시작 화(0부터), 끝(미포함), 배지 그림, 배지 이름, 완주 문구]
   const SEASONS = [
@@ -730,7 +742,64 @@
     return () => { on = false; removeEventListener('keydown', kd); timers.forEach(clearTimeout); };
   }
 
-  const GAMES = { fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
+  /* 18) 번쩍, 몇 초 뒤 쾅? (시즌 4 · 18화) — 소리 약 340m/s: 3초 ≈ 1km */
+  function gThunder(el, done) {
+    const ROUNDS = shuffle([3, 6, 9, 12, 15]).slice(0, 4);
+    let on = true, i = 0, miss = 0, timers = [];
+    function round() { if (!on) return;
+      if (i >= ROUNDS.length) { const s = miss === 0 ? 3 : miss <= 1 ? 2 : miss <= 2 ? 1 : 0;
+        if (!s) return done(0, `실수 ${miss}번 — 초 수를 3으로 나누면 km예요. 다시 해 봐요!`);
+        return quizBox(el, '⚡🎣', '번개 거리 맞히기 끝! 마지막 문제', '낚시 중에 천둥이 들려요. 어떻게 할까요?', [['a', '한 마리만 더 잡고 정리한다'], ['b', '낚싯대를 내려놓고 실내·선실로 간다'], ['c', '우산을 쓰고 계속한다']], 'b',
+          { a: '천둥이 들리면 이미 번개가 닿을 수 있는 거리예요.', c: '우산·낚싯대처럼 길고 뾰족한 물건은 더 위험해요.' }, () => done(s, `정답! 거리 ${ROUNDS.length}문제 중 ${ROUNDS.length - miss}문제를 맞혔어요. 천둥이 그치고 30분 뒤에 다시 나가요.`)); }
+      const sec = ROUNDS[i], km = sec / 3;
+      el.innerHTML = `<div class="hud"><span>⚡ ${i + 1} / ${ROUNDS.length}</span><span>❌ 실수 ${miss}</span><span class="muted">3초 ≈ 1km</span></div>
+        <div class="sbox" style="background:#0E2236;text-align:center"><div style="font-size:60px" data-sky>☁️</div><div style="font-weight:900;font-size:22px" data-count data-sec="${sec}">준비…</div>
+        <div class="muted" data-say>번쩍 다음 「쾅」까지 초를 세어요(화면은 4배 빠르게 세요).</div><div class="quiz" data-opts hidden>${shuffle([km, km + 1, Math.max(1, km - 1) === km ? km + 2 : km - 1]).map(k => `<button type="button" class="sbtn ghost" data-km="${k}">약 ${k}km</button>`).join('')}</div></div>`;
+      const sky = el.querySelector('[data-sky]'), cnt = el.querySelector('[data-count]');
+      timers.push(setTimeout(() => { if (!on) return; sky.textContent = '⚡'; beep(1200, .08, 'square', .05); let t = 0; cnt.textContent = '0초';
+        const iv = setInterval(() => { if (!on) return clearInterval(iv); t++; cnt.textContent = `${t}초`; sky.textContent = '☁️';
+          if (t >= sec) { clearInterval(iv); sky.textContent = '💥'; cnt.textContent = `${sec}초 뒤 쾅!`; beep(90, .5, 'sawtooth', .08); el.querySelector('[data-opts]').hidden = false; } }, 250);
+        timers.push(() => clearInterval(iv)); }, 700));
+      el.querySelectorAll('[data-km]').forEach(b => b.onclick = () => { if (!on || el.dataset.busy) return; el.dataset.busy = '1'; const ok = +b.dataset.km === km;
+        if (ok) good(); else { miss++; bad(); }
+        el.querySelector('[data-say]').textContent = `${ok ? '정답! ' : '앗! '}${sec}초 ÷ 3 = 약 ${km}km. 그래도 천둥이 들리면 바로 피해요.`;
+        timers.push(setTimeout(() => { delete el.dataset.busy; i++; round(); }, ok ? 1100 : 1700)); }); }
+    round();
+    return () => { on = false; timers.forEach(t => typeof t === 'function' ? t() : clearTimeout(t)); delete el.dataset.busy; };
+  }
+
+  /* 19) 출조 계획 순서 맞히기 + 이럴 땐? (시즌 4 · 19화) */
+  function gPlan(el, done) {
+    const STEPS = [['📅', '전날 예보(바람·파고·특보) 보기'], ['🏠', '가족에게 어디로·언제 오는지 알리기'], ['🎒', '구명조끼·따뜻한 옷 챙기기'], ['🌅', '출발 아침에 예보 다시 보기'], ['⚓', '항구에서 선장님 안내 듣기']];
+    const CASES = shuffle([['아침 예보에 풍랑주의보가 나왔어요', 'rest', '특보가 나오면 배가 나가지 않아요. 다음에 가요.'], ['바람 3m/s, 파고 0.5m, 특보 없음', 'go', '바람과 물결이 약해서 괜찮아요.'], ['선장님이 「오늘은 못 나가요」라고 했어요', 'rest', '선장님 결정을 따라요. 바다를 가장 잘 아는 분이에요.'], ['출발 전 천둥소리가 들려요', 'rest', '천둥이 그치고 30분 뒤에 다시 판단해요.']]);
+    let on = true, miss = 0, timers = [];
+    function phase1() { let next = 0; const order = shuffle(STEPS.map((s, k) => k));
+      el.innerHTML = `<div class="hud" data-hud></div><div class="sbox" style="background:#0E2236"><div style="text-align:center;font-weight:800" data-say>출조 준비를 순서대로 눌러요! (1번부터)</div>
+        <div class="steps">${order.map(k => `<button type="button" data-s="${k}"><span>${STEPS[k][0]}</span>${esc(STEPS[k][1])}</button>`).join('')}</div><ol class="done" data-list></ol></div>`;
+      const hud = () => { el.querySelector('[data-hud]').innerHTML = `<span>🗓️ 순서 ${next} / ${STEPS.length}</span><span>❌ 실수 ${miss}</span>`; };
+      const say = s => { el.querySelector('[data-say]').textContent = s; };
+      hud();
+      el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { if (!on || b.disabled) return; const k = +b.dataset.s;
+        if (k === next) { b.disabled = true; b.dataset.ok = 'true'; next++; good(); el.querySelector('[data-list]').insertAdjacentHTML('beforeend', `<li>${STEPS[k][0]} ${esc(STEPS[k][1])}</li>`); hud();
+          say(next < STEPS.length ? '좋아요! 다음은?' : '계획 완성! 이제 「이럴 땐?」 문제예요.'); if (next === STEPS.length) timers.push(setTimeout(phase2, 800)); }
+        else { miss++; bad(); hud(); say(`앗, 아직이에요! 「${STEPS[next][1]}」가 먼저예요.`); } }); }
+    function phase2() { if (!on) return; let i = 0;
+      const show = () => { if (!on) return;
+        if (i >= CASES.length) { const s = miss === 0 ? 3 : miss <= 2 ? 2 : miss <= 4 ? 1 : 0;
+          return done(s, s ? `계획과 판단 모두 마쳤어요! 실수 ${miss}번. 날씨 박사 배지까지 한 화 남았어요!` : `실수 ${miss}번 — 예보를 두 번 보고, 특보·천둥·선장님 말엔 쉬어요. 다시 해 봐요!`); }
+        const c = CASES[i];
+        el.innerHTML = `<div class="hud"><span>🤔 이럴 땐? ${i + 1} / ${CASES.length}</span><span>❌ 실수 ${miss}</span></div>
+          <div class="sbox" style="background:#0E2236;text-align:center"><div style="font-weight:900;font-size:17px" data-case="${c[1]}">${esc(c[0])}</div><div class="muted" data-say>어떻게 할까요?</div>
+          <div style="display:flex;gap:8px;justify-content:center"><button type="button" class="sbtn" data-a="go">🚤 출발해요</button><button type="button" class="sbtn" style="background:#8A2A2D;border-color:#B5474A" data-a="rest">🏠 미뤄요</button></div></div>`;
+        el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { if (!on || el.dataset.busy) return; el.dataset.busy = '1'; const ok = b.dataset.a === c[1];
+          if (ok) good(); else { miss++; bad(); } el.querySelector('[data-say]').textContent = (ok ? '정답! ' : '앗! ') + c[2];
+          timers.push(setTimeout(() => { delete el.dataset.busy; i++; show(); }, ok ? 1000 : 1700)); }); };
+      show(); }
+    phase1();
+    return () => { on = false; timers.forEach(clearTimeout); delete el.dataset.busy; };
+  }
+
+  const GAMES = { thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
 
   /* ---------- 화면 ---------- */
   function view(el, opts) {
