@@ -128,6 +128,12 @@
       ['boat', '바로: 집에는 어디로 가서 언제 오는지 알려 두고, 바다에선 선장님이 「오늘은 못 나가요」하면 그 말을 따르자.'],
       ['ok', '물결이: 계획을 세우고, 다시 확인하고, 안 되면 미루는 것. 그게 시즌 4의 날씨 박사 약속이야!']],
       '전날·당일 아침 예보 확인 → 집에 일정 알리기 → 선장님 결정 따르기.', 'plan', '🗓️ 출조 계획 순서 맞히기', '출조 준비를 순서대로 눌러요. 다 맞히면 「이럴 땐?」 문제 4개가 나와요.'],
+    ['먼바다에서 오는 너울', [
+      ['sun', '새봄: 오늘은 바람이 하나도 없네! 방파제 끝에서 낚시하자.'],
+      ['wave', '(잔잔하던 바다에 갑자기 큰 물결이 줄지어 밀려온다!)'],
+      ['mermaid', '물결이: 너울이야. 먼바다의 센 바람이 만든 물결이 멀리까지 와서, 바람이 약한 날에도 갑자기 크게 넘칠 수 있어.'],
+      ['ok', '바로: 그래서 바람만 보지 말고 파고와 너울 안내도 보고, 방파제 끝·물가에서 떨어지는 거야. 시즌 4 끝! 우리 모두 바다 날씨 박사!']],
+      '바람이 약해도 너울은 올 수 있어요. 파고·너울 안내를 보고 물가에서 떨어져요.', 'far', '🌊 먼바다 너울 살피기', '먼바다(왼쪽)에서 큰 너울(🌊)이 다가와요. 방파제(오른쪽)에 닿기 전에 「높은 안쪽」으로 물러나고, 잔물결일 땐 물가에서 낚시해요(↑·↓ 키). 마지막에 문제가 하나 나와요.'],
   ];
   // 시즌 표: [시즌 이름, 시작 화(0부터), 끝(미포함), 배지 그림, 배지 이름, 완주 문구]
   const SEASONS = [
@@ -799,7 +805,51 @@
     return () => { on = false; timers.forEach(clearTimeout); delete el.dataset.busy; };
   }
 
-  const GAMES = { thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
+  /* 20) 먼바다 너울 살피기 (시즌 4 · 20화) — 바람이 약해도 멀리서 온 너울이 무리 지어 덮침 */
+  function gFar(el, done) {
+    const N = 12, TOTAL = 44, TICK = 600;
+    let on = true, t = 0, hearts = 3, fish = 0, up = false, lane = Array(N).fill(0), plan = [0, 0, 0, 0], timers = [], msg = '바람은 약해요. 그래도 먼바다를 잘 살펴요!';
+    // 0 = 잔물결, 1 = 큰 너울. 큰 너울은 2~3개씩 무리 지어 와요(사이사이 잔물결)
+    function feed() { if (!plan.length) { const gap = 5 + Math.floor(Math.random() * 4), n = 2 + (Math.random() < .5 ? 1 : 0);
+        for (let k = 0; k < gap; k++) plan.push(0); for (let k = 0; k < n; k++) { plan.push(1); if (k < n - 1) plan.push(0); } }
+      return plan.shift(); }
+    el.innerHTML = `<div class="hud" data-hud></div><div class="sbox" style="background:#0E2236"><div style="text-align:center;font-weight:800" data-say></div>
+      <div class="muted" style="display:flex;justify-content:space-between;font-size:12px"><span>⬅ 먼바다</span><span>방파제 ➡</span></div>
+      <div style="display:flex;gap:4px;align-items:flex-end"><div data-lane style="flex:1;display:grid;grid-template-columns:repeat(${N},minmax(0,1fr));gap:3px;align-items:end;min-height:46px"></div>
+        <div style="width:46px;display:flex;flex-direction:column;gap:3px;text-align:center;font-size:20px"><div data-hi style="height:30px;border-radius:6px"></div><div data-lo style="height:30px;border-radius:6px"></div></div></div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button type="button" class="sbtn" data-mv="up">⬆️ 높은 안쪽으로</button><button type="button" class="sbtn ghost" data-mv="down">🎣 물가에서 낚시</button></div></div>`;
+    const $ = s => el.querySelector(s);
+    function draw() {
+      $('[data-hud]').innerHTML = `<span>🛟 하트 ${'❤️'.repeat(hearts)}${'🖤'.repeat(3 - hearts)}</span><span>🐟 ${fish}마리</span><span>⏱ ${Math.max(0, TOTAL - t)}</span><span class="muted">💨 바람 2m/s(약함)</span>`;
+      $('[data-say]').textContent = msg;
+      const L = $('[data-lane]'); L.dataset.lane = lane.join('');
+      L.innerHTML = lane.map(v => `<div style="height:${v ? 44 : 18}px;border-radius:8px;background:${v ? '#2F7FB5' : '#1B4A6B'};display:flex;align-items:center;justify-content:center;font-size:${v ? 18 : 11}px">${v ? '🌊' : '〰'}</div>`).join('');
+      const hi = $('[data-hi]'), lo = $('[data-lo]'); el.dataset.up = up ? '1' : '0';
+      hi.style.background = up ? '#1F6C80' : '#3A4652'; hi.textContent = up ? '🧍' : '';
+      lo.style.background = up ? '#3A4652' : '#1F6C80'; lo.textContent = up ? '' : '🎣'; }
+    function move(u) { if (!on) return; up = u; draw(); }
+    function finish() { on = false; clearInterval(iv);
+      if (hearts <= 0) return done(0, '너울에 세 번 맞았어요. 먼바다에 큰 물결이 보이면 미리 물러나요!');
+      let s = hearts; if (fish < 3) s = Math.min(s, 1);
+      quizBox(el, '🌊⚓', '너울을 모두 지켜봤어요! 마지막 문제', '바람은 약한데 「너울」 안내가 나왔어요. 방파제 낚시는?', [['a', '바람이 약하니 물가 끝에서 한다'], ['b', '물가에서 떨어지고, 큰 너울이 계속되면 낚시를 쉰다'], ['c', '파도 사진을 찍으러 가까이 간다']], 'b',
+        { a: '너울은 바람이 약해도 멀리서 밀려와 갑자기 넘칠 수 있어요.', c: '파도 구경·사진은 방파제 끝에서 가장 위험해요.' },
+        () => done(s, `정답! 너울에 ${3 - hearts}번 맞고 ${fish}마리를 낚았어요.${fish < 3 ? ' 잔물결일 땐 물가로 돌아와 낚시해도 돼요.' : ''} 시즌 4 「바다 날씨 박사」 도전 완료!`)); }
+    function tick() { if (!on) return;
+      const arrive = lane[N - 1]; lane.pop(); lane.unshift(t < TOTAL - N ? feed() : 0); t++;
+      if (arrive === 1) { if (up) { beep(520, .1); msg = '휴, 물러나 있어서 무사해요! 너울은 몇 개씩 이어서 와요.'; }
+        else { hearts--; bad(); msg = '철썩! 너울이 방파제를 넘었어요. 큰 물결이 보이면 미리 물러나요!'; } }
+      else if (!up && t % 3 === 0) { fish++; beep(780, .08); msg = '잔물결이라 낚시하기 좋아요. 한 마리!'; }
+      else if (lane.slice(N - 4).includes(1) && !up) msg = '큰 너울이 가까이 왔어요! 물러나요!';
+      draw();
+      if (hearts <= 0 || t >= TOTAL) finish(); }
+    el.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => move(b.dataset.mv === 'up'));
+    const kd = e => { if (!on || !el.isConnected) return; if (e.key === 'ArrowUp') { e.preventDefault(); move(true); } else if (e.key === 'ArrowDown') { e.preventDefault(); move(false); } };
+    addEventListener('keydown', kd); draw();
+    const iv = setInterval(tick, TICK);
+    return () => { on = false; clearInterval(iv); removeEventListener('keydown', kd); timers.forEach(clearTimeout); };
+  }
+
+  const GAMES = { far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
 
   /* ---------- 화면 ---------- */
   function view(el, opts) {
