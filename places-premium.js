@@ -13,6 +13,8 @@
  */
 window.PLACES_PREMIUM = {
   updated: '2026-11-27',
+  // 사장님 연락 창구: 카카오톡 채널 주소(https://pf.kakao.com/_xxxx). 비어 있으면 화면에 「준비 중」. 개인 휴대폰 번호는 넣지 않음
+  contact: { kakao: '' },
   list: {
   },
 };

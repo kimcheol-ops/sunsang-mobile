@@ -499,6 +499,19 @@
         <span class="small muted">${esc(x.region)} ${esc(x.port)} · ${esc((x.species || []).join('·') || '종목 미확인')} · 자리 ${esc(x.seat || '?')}</span><span class="score ${scoreCls(s.total)}">${s.total}</span>
         <span class="icons">${pk} 🚻${mark(x.moorToilet === 'yes' ? 'yes' : x.moorToilet === 'no' ? 'no' : 'unk')} 💧${mark(val(x, 'water'))} 🍪${mark(val(x, 'snack'))} 🛍${mark(val(x, 'bag'))}${extra}${rv}${needs}</span><span class="small" style="color:var(--p-heart)">❤ ${s.hearts}</span></button>`;
     }
+    // ── 🧑‍✈️ 사장님 안내(허락 2026-12-07 매출 행동): 무료 기본 등록·무료 시범·보낼 것. 연락은 places-premium.js의 contact.kakao(카카오톡 채널 주소)로만, 비어 있으면 「준비 중」 ──
+    function ownerBox() {
+      const c = ((opts.premium || window.PLACES_PREMIUM || {}).contact) || {};
+      const kakao = typeof c.kakao === 'string' && /^https:\/\/pf\.kakao\.com\/_[A-Za-z0-9]+(\/chat)?$/.test(c.kakao.trim()) ? c.kakao.trim() : '';
+      return `<details class="box" style="margin-top:10px"><summary><b>🧑‍✈️ 사장님이세요? 가게·배 정보 보내기</b></summary>
+        <div class="small" style="display:grid;gap:6px;margin-top:6px">
+          <div>지도에 공개된 이름·주소·전화로 <b>이미 무료로 올라 있습니다.</b> 사장님이 정보를 보내 주시면 「✔ 확인된 업체」로 더 자세히 보여 드립니다.</div>
+          <div>지금은 <b>추천 업체 무료 시범</b> 기간이라 돈을 받지 않습니다. 유료로 바꾸게 되면 한 달 전에 요금을 먼저 알려 드립니다.</div>
+          <div><b>보내 주실 것</b> — 가게(배)·정박 위치·승선 장소 사진, 어종·출항 시간·요금·정원, 자리 방식, 대여 품목, 화장실·주차 안내</div>
+          <div class="dim">손님 얼굴·차량 번호판이 보이지 않는 사진으로, 사실만 보내 주세요. 개인 휴대폰 번호는 원하실 때만 싣습니다. 후기·별점은 손님이 남긴 그대로 두고, 앱에서 예약·결제는 받지 않습니다.</div>
+          <div>${kakao ? link(kakao, '💬 카카오톡 채널로 보내기') : '<span class="dim">💬 연락 창구(카카오톡 채널)를 준비하고 있습니다.</span>'}</div>
+        </div></details>`;
+    }
     function guideHtml(kind) {
       return (kind === 'shop'
         ? `<h2>🏪 전국 낚시점</h2><div class="muted">왼쪽에서 낚시점을 고르면 사진, 대여 품목, 묻고 답하기, 후기, 길찾기가 나옵니다.</div>
@@ -510,7 +523,7 @@
         : `<h2>🚤 선상 정보</h2><div class="muted">처음 타는 배도 헤매지 않게 — <b>배가 정박한 곳 사진과 위치, 가까운 주차, 정박지 화장실</b>을 먼저 보여 줍니다.</div>
            <div class="notice">📷 <b>정박 위치 사진</b>과 📍 <b>승선 위치</b>는 필수입니다. 다녀오신 분이 올려 주시면 초보자가 장비를 들고 헤매지 않습니다.</div>
            <div class="small dim">기본 자료: 카카오맵 '낚시' 업체 ${D.boats.filter(b => !b.sample).length}곳.</div>`)
-        + `<div class="small ${store.shared ? 'shared' : 'dim'}">${store.shared ? '🌐 ' : '💾 '}${esc(store.label)}</div>`;
+        + `<div class="small ${store.shared ? 'shared' : 'dim'}">${store.shared ? '🌐 ' : '💾 '}${esc(store.label)}</div>` + ownerBox();
     }
     function photoBlock(x) {
       const need = x.kind === 'shop' ? 'shop' : x.kind === 'spot' ? 'spot' : 'moor', has = x.photos.some(p => p.k === need);
