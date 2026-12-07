@@ -763,6 +763,23 @@
           <label>봉돌·헤드(호/g)<input type="number" id="pl-repLead" min="0.5" max="399" step="0.5" inputmode="decimal" placeholder="예: 15"></label><label>잘 된 에기·미끼 색<input id="pl-repEgi" maxlength="20" placeholder="예: 주황 야광"></label>
           <label>채비<select id="pl-repRig"><option value="">-</option>${['애자·에기', '단차 채비', '가지채비', '다운샷', '타이라바', '이카메탈', '지깅', '찌낚시', '생미끼', '기타'].map(r => `<option>${r}</option>`).join('')}</select></label>
           <label class="wide">한 줄(선택)<input id="pl-repNote" maxlength="100" placeholder="예: 오전 물때 좋았음, 초보도 20마리"></label><div class="wide"><button class="btn primary" id="pl-repSave">🎣 오늘 조과 올리기</button></div></div>` : ''}`; }
+    // ── 📅 이달의 제철 출조 안내(허락 2026-12-07): 공개 기사로 확인한 지역·시간·요금만, 배 이름·예약 연결 없음 ──
+    //   [달, 제목, [[어종, 지역·항구, 시간, 요금 범위]], 메모, 출처 URL, 출처 이름]
+    const SEASON_TRIPS = [
+      [12, '🐟 12월 제철 — 동해 대구·방어', [
+        ['대구', '강원 고성 공현진항 · 강릉 주문진항', '대부분 오전 6~7시 출항 → 오후 1~2시 귀항(약 7시간)', '1인 9만 원 안팎'],
+        ['대구(지깅)', '삼척 임원항', '오전 6~7시 출항 → 오후 1~2시 귀항', '1인 12만 원 안팎'],
+        ['방어·삼치', '포항 장기면 양포항', '오전·오후 각 5시간', '1인 7만 원 안팎, 낚싯대 빌리면 1만 원'],
+      ], '12월은 방어·대구가 한 해 중 가장 많이 잡히는 달이에요. 손님이 5명이 안 되면 출항이 취소될 수 있어요. 동해는 겨울 바람·너울이 잦으니 출조 지수와 특보를 꼭 먼저 보세요.', 'https://www.segye.com/newsView/20261204505688', '세계일보 2026-12-04 기사'],
+    ];
+    function seasonTripCard(m) {
+      const T = SEASON_TRIPS.find(x => x[0] === m); if (!T) return '';
+      return `<div class="card" style="margin-bottom:10px"><h2>${esc(T[1])} <span class="small muted">기사 기준 참고 · 배마다 달라요</span></h2>
+        <div style="overflow-x:auto"><table><thead><tr><th>어종</th><th>지역·항구</th><th>시간</th><th>요금(참고)</th></tr></thead><tbody>${T[2].map(r => `<tr><td>${TACKLE[r[0]] ? `<a href="#" data-tsp="${esc(r[0])}">${esc(r[0])}</a>` : esc(r[0])}</td><td>${esc(r[1])}</td><td class="small">${esc(r[2])}</td><td class="small">${esc(r[3])}</td></tr>`).join('')}</tbody></table></div>
+        <div class="small muted">💡 ${esc(T[3])}</div>
+        <div class="small dim">시간·요금은 예약할 때 각 배에 다시 확인하세요. 이 앱은 예약·결제를 하지 않습니다. 출처: ${link(T[4], '📰 ' + esc(T[5]))}</div></div>`;
+    }
+
     // ── 🪝 오늘의 채비: 전국·지역·어종별 봉돌 호수·단차·가지채비·에기·로드·릴 + 실제 보고 ──
     function tackleView() {
       const sea = st.region === '전체' ? null : regionInfo(st.region)[1], sp = TACKLE[st.tsp] ? st.tsp : '쭈꾸미', t = TACKLE[sp];
@@ -783,6 +800,7 @@
             <select id="pl-tsp" aria-label="어종">${Object.keys(TACKLE).map(k => `<option ${k === sp ? 'selected' : ''}>${k}</option>`).join('')}</select>
             ${[[0, '오늘'], [1, '내일'], [2, '모레']].map(([v, l]) => `<button class="chip" data-tday="${v}" aria-pressed="${off === v}">${l}</button>`).join('')}
             <select id="pl-twater" aria-label="물색">${WATER.map(w => `<option ${w === water ? 'selected' : ''}>${w}</option>`).join('')}</select><select id="pl-tsky" aria-label="시간·날씨">${SKY.map(w => `<option ${w === sky ? 'selected' : ''}>${w}</option>`).join('')}</select></div></div>
+        ${seasonTripCard(d.getMonth() + 1)}
         <div class="grid2">
           <div class="card"><h2>⚖ 봉돌·헤드 무게 <span class="small muted">${esc(t.m)}</span></h2><div class="checks">${leadRow}</div>
             <div class="small">물살이 셀수록(사리) 무겁게, 약하면(조금) 가볍게. <b>바람이 세거나 수심이 깊으면 한 단계 더 무겁게</b>, 같은 배에서는 <b>선장님이 정한 호수로 통일</b>해야 옆 사람과 줄이 엉키지 않습니다.</div></div>
