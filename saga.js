@@ -134,6 +134,12 @@
       ['mermaid', '물결이: 너울이야. 먼바다의 센 바람이 만든 물결이 멀리까지 와서, 바람이 약한 날에도 갑자기 크게 넘칠 수 있어.'],
       ['ok', '바로: 그래서 바람만 보지 말고 파고와 너울 안내도 보고, 방파제 끝·물가에서 떨어지는 거야. 시즌 4 끝! 우리 모두 바다 날씨 박사!']],
       '바람이 약해도 너울은 올 수 있어요. 파고·너울 안내를 보고 물가에서 떨어져요.', 'far', '🌊 먼바다 너울 살피기', '먼바다(왼쪽)에서 큰 너울(🌊)이 다가와요. 방파제(오른쪽)에 닿기 전에 「높은 안쪽」으로 물러나고, 잔물결일 땐 물가에서 낚시해요(↑·↓ 키). 마지막에 문제가 하나 나와요.'],
+    ['배 멀미를 이기는 법', [
+      ['boat', '새봄: 이번 주말엔 엄마 아빠랑 배낚시! 그런데 지난번엔 멀미 때문에 너무 힘들었어…'],
+      ['mermaid', '물결이: 배는 가운데가 덜 흔들려. 낮고 가운데 자리에 앉아서 먼 수평선을 바라보면 훨씬 나아.'],
+      ['angler', '바로: 전날 푹 자고, 빈속이나 배부른 상태는 피하자. 멀미약은 약 설명서에 적힌 시간에 맞춰 미리 먹어야 해.'],
+      ['ok', '물결이: 배 안에서 휴대폰을 오래 보면 더 어지러워. 시즌 5 「가족 바다 나들이」 시작이야!']],
+      '멀미는 배 가운데 자리, 먼 수평선 보기, 푹 자고 알맞게 먹기로 줄여요.', 'seasick', '🤢 멀미 없는 자리 찾기', '먼저 배에서 가장 덜 흔들리는 자리를 골라요. 그다음 멀미에 좋은 행동과 나쁜 행동을 나눠요.'],
   ];
   // 시즌 표: [시즌 이름, 시작 화(0부터), 끝(미포함), 배지 그림, 배지 이름, 완주 문구]
   const SEASONS = [
@@ -141,6 +147,7 @@
     ['첫 출조 대작전', 5, 10, '🎒⭐', '첫 출조 박사', '초보 새봄이와 함께 첫 배낚시를 준비부터 귀항까지 무사히 마쳤어요.'],
     ['바닷가 안전 탐험대', 10, 15, '🦀🛟', '바닷가 안전 대장', '갯벌 물때 · 테트라포드 · 갯바위 너울 · 구조는 알리고·신고하고·던지기 · 바다 친구 지키기를 모두 배웠어요.'],
     ['하늘과 바다 일기예보', 15, 20, '🌤️🌊', '바다 날씨 박사', '풍속·파고·특보 읽기부터 바다 날씨에 맞춘 안전한 출조 계획까지 배웠어요.'],
+    ['가족 바다 나들이', 20, 25, '👨‍👩‍👧🎣', '가족 낚시 대장', '멀미 줄이기부터 가족이 함께 안전하고 즐겁게 바다를 즐기는 법까지 배웠어요.'],
   ];
   const seasonOf = i => Math.max(0, SEASONS.findIndex(s => i >= s[1] && i < s[2]));
 
@@ -849,7 +856,35 @@
     return () => { on = false; clearInterval(iv); removeEventListener('keydown', kd); timers.forEach(clearTimeout); };
   }
 
-  const GAMES = { far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
+  /* 21) 멀미 없는 자리 찾기 (시즌 5 · 21화) — 배 가운데·낮은 자리가 덜 흔들림 */
+  function gSeasick(el, done) {
+    const SEATS = [['bow', '🔺 뱃머리 맨 앞', '앞쪽은 파도를 먼저 받아 위아래로 가장 크게 흔들려요.'], ['front', '⬆️ 앞쪽 자리', '앞쪽은 가운데보다 많이 흔들려요.'], ['mid', '⏺ 배 가운데 낮은 자리', ''], ['back', '⬇️ 뒤쪽 자리', '가운데보다는 흔들려요. 엔진 냄새가 나기도 해요.'], ['roof', '🔼 높은 조타실 옆', '높은 곳일수록 좌우로 크게 흔들려요.']];
+    const CARDS = shuffle([['🌅', '먼 수평선 바라보기', true], ['😴', '전날 푹 자기', true], ['💊', '멀미약은 설명서에 적힌 시간에 미리', true], ['🌬️', '바깥 바람 쐬기', true],
+      ['📱', '배 안에서 휴대폰 오래 보기', false], ['🍔', '출항 직전 배부르게 먹기', false], ['📖', '흔들리는 선실에서 책 읽기', false], ['🫗', '빈속으로 타기', false]]);
+    let on = true, miss = 0, timers = [];
+    function phase1() {
+      el.innerHTML = `<div class="hud"><span>🚤 자리 고르기</span><span>❌ 실수 ${miss}</span></div><div class="sbox" style="background:#0E2236"><div style="text-align:center;font-weight:800" data-say>가장 덜 흔들리는 자리는 어디일까요?</div>
+        <div class="steps">${shuffle(SEATS).map(s => `<button type="button" data-seat="${s[0]}">${esc(s[1])}</button>`).join('')}</div></div>`;
+      el.querySelectorAll('[data-seat]').forEach(b => b.onclick = () => { if (!on || el.dataset.busy) return; const s = SEATS.find(x => x[0] === b.dataset.seat);
+        if (s[0] === 'mid') { good(); b.dataset.ok = 'true'; el.dataset.busy = '1'; el.querySelector('[data-say]').textContent = '정답! 배는 가운데 낮은 곳이 가장 덜 흔들려요.'; timers.push(setTimeout(() => { delete el.dataset.busy; phase2(); }, 1000)); }
+        else { miss++; bad(); b.disabled = true; el.querySelector('[data-say]').textContent = '앗! ' + s[2]; el.querySelector('.hud').lastElementChild.textContent = `❌ 실수 ${miss}`; } }); }
+    function phase2() { if (!on) return; let i = 0;
+      const show = () => { if (!on) return;
+        if (i >= CARDS.length) { const s = miss === 0 ? 3 : miss <= 2 ? 2 : miss <= 4 ? 1 : 0;
+          return done(s, s ? `자리도 행동도 골랐어요! 실수 ${miss}번. 멀미 걱정 덜고 가족 나들이 출발!` : `실수 ${miss}번 — 가운데 자리, 먼 수평선, 푹 자고 알맞게 먹기! 다시 해 봐요.`); }
+        const c = CARDS[i];
+        el.innerHTML = `<div class="hud"><span>🤢 ${i + 1} / ${CARDS.length}</span><span>❌ 실수 ${miss}</span></div>
+          <div class="sbox" style="background:#0E2236;text-align:center"><div style="font-size:52px">${c[0]}</div><div style="font-weight:900;font-size:17px" data-card="${c[2] ? 'ok' : 'no'}">${esc(c[1])}</div><div class="muted" data-say>멀미에 좋을까요?</div>
+          <div style="display:flex;gap:8px;justify-content:center"><button type="button" class="sbtn" data-a="ok">👍 좋아요</button><button type="button" class="sbtn" style="background:#8A2A2D;border-color:#B5474A" data-a="no">👎 나빠요</button></div></div>`;
+        el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { if (!on || el.dataset.busy) return; el.dataset.busy = '1'; const ok = (b.dataset.a === 'ok') === c[2];
+          if (ok) good(); else { miss++; bad(); } el.querySelector('[data-say]').textContent = (ok ? '정답! ' : '앗! ') + (c[2] ? '멀미를 줄여 줘요.' : '멀미가 더 심해질 수 있어요.');
+          timers.push(setTimeout(() => { delete el.dataset.busy; i++; show(); }, ok ? 900 : 1500)); }); };
+      show(); }
+    phase1();
+    return () => { on = false; timers.forEach(clearTimeout); delete el.dataset.busy; };
+  }
+
+  const GAMES = { seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
 
   /* ---------- 화면 ---------- */
   function view(el, opts) {
