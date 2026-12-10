@@ -140,6 +140,12 @@
       ['angler', '바로: 전날 푹 자고, 빈속이나 배부른 상태는 피하자. 멀미약은 약 설명서에 적힌 시간에 맞춰 미리 먹어야 해.'],
       ['ok', '물결이: 배 안에서 휴대폰을 오래 보면 더 어지러워. 시즌 5 「가족 바다 나들이」 시작이야!']],
       '멀미는 배 가운데 자리, 먼 수평선 보기, 푹 자고 알맞게 먹기로 줄여요.', 'seasick', '🤢 멀미 없는 자리 찾기', '먼저 배에서 가장 덜 흔들리는 자리를 골라요. 그다음 멀미에 좋은 행동과 나쁜 행동을 나눠요.'],
+    ['아이 구명조끼는 꼭 맞게', [
+      ['boat', '새봄: 동생도 구명조끼 입었어! 그런데 좀 헐렁한 것 같아…'],
+      ['mermaid', '물결이: 구명조끼는 몸무게에 맞는 크기여야 해. 크면 물에 빠졌을 때 쑥 벗겨질 수 있어.'],
+      ['angler', '바로: 끈은 전부 잠그고, 아이용은 다리 사이로 지나는 끈(가랑이 끈)도 꼭 채워. 어깨를 잡고 들어 봤을 때 턱 위로 올라오면 다시 조여야 해.'],
+      ['ok', '물결이: 어른이 먼저 입고 아이 것을 확인해 주기! 가족 나들이 약속 둘째!']],
+      '구명조끼는 몸무게에 맞는 크기로, 끈을 모두 잠그고 들어 봐서 턱 위로 올라오지 않게.', 'vest', '🦺 꼭 맞는 구명조끼', '먼저 아이들 몸무게에 맞는 구명조끼를 짝지어요. 그다음 입히는 순서를 맞혀요.'],
   ];
   // 시즌 표: [시즌 이름, 시작 화(0부터), 끝(미포함), 배지 그림, 배지 이름, 완주 문구]
   const SEASONS = [
@@ -884,7 +890,40 @@
     return () => { on = false; timers.forEach(clearTimeout); delete el.dataset.busy; };
   }
 
-  const GAMES = { seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
+  /* 22) 꼭 맞는 구명조끼 (시즌 5 · 22화) — 몸무게에 맞는 크기, 끈 모두, 가랑이 끈, 들어 보기 */
+  function gVest(el, done) {
+    const VESTS = [['S', '🦺 작은 조끼 (15~25kg)', 15, 25], ['M', '🦺 중간 조끼 (25~40kg)', 25, 40], ['L', '🦺 큰 조끼 (40kg 넘음)', 40, 999]];
+    const KIDS = shuffle([['👶', '동생 하늘', 18], ['🧒', '새봄', 32], ['🧑', '사촌 형', 47]]);
+    const STEPS = [['🦺', '몸무게에 맞는 조끼 고르기'], ['🔒', '앞쪽 끈·지퍼 모두 잠그기'], ['🩲', '가랑이 끈 채우기(아이용)'], ['🙌', '어깨 잡고 들어 보기 — 턱 위로 안 올라오면 OK']];
+    let on = true, miss = 0, timers = [];
+    function phase1() { let i = 0;
+      const show = () => { if (!on) return; if (i >= KIDS.length) return phase2();
+        const k = KIDS[i], right = VESTS.find(v => k[2] >= v[2] && k[2] < v[3])[0];
+        el.innerHTML = `<div class="hud"><span>🦺 ${i + 1} / ${KIDS.length}</span><span>❌ 실수 ${miss}</span></div>
+          <div class="sbox" style="background:#0E2236;text-align:center"><div style="font-size:52px">${k[0]}</div><div style="font-weight:900;font-size:17px" data-kid="${right}">${esc(k[1])} · 몸무게 ${k[2]}kg</div><div class="muted" data-say>어떤 조끼가 맞을까요?</div>
+          <div class="steps">${VESTS.map(v => `<button type="button" data-v="${v[0]}">${esc(v[1])}</button>`).join('')}</div></div>`;
+        el.querySelectorAll('[data-v]').forEach(b => b.onclick = () => { if (!on || el.dataset.busy) return; el.dataset.busy = '1'; const ok = b.dataset.v === right;
+          if (ok) { good(); b.dataset.ok = 'true'; } else { miss++; bad(); }
+          el.querySelector('[data-say]').textContent = ok ? '딱 맞아요!' : `앗! ${k[2]}kg에는 「${VESTS.find(v => v[0] === right)[1]}」가 맞아요. 크면 벗겨질 수 있어요.`;
+          timers.push(setTimeout(() => { delete el.dataset.busy; i++; show(); }, ok ? 800 : 1600)); }); };
+      show(); }
+    function phase2() { if (!on) return; let next = 0; const order = shuffle(STEPS.map((s, k) => k));
+      el.innerHTML = `<div class="hud" data-hud></div><div class="sbox" style="background:#0E2236"><div style="text-align:center;font-weight:800" data-say>구명조끼 입히는 순서대로 눌러요!</div>
+        <div class="steps">${order.map(k => `<button type="button" data-s="${k}"><span>${STEPS[k][0]}</span>${esc(STEPS[k][1])}</button>`).join('')}</div><ol class="done" data-list></ol></div>`;
+      const hud = () => { el.querySelector('[data-hud]').innerHTML = `<span>🔒 순서 ${next} / ${STEPS.length}</span><span>❌ 실수 ${miss}</span>`; };
+      const say = s => { el.querySelector('[data-say]').textContent = s; };
+      hud();
+      el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { if (!on || b.disabled) return; const k = +b.dataset.s;
+        if (k === next) { b.disabled = true; b.dataset.ok = 'true'; next++; good(); el.querySelector('[data-list]').insertAdjacentHTML('beforeend', `<li>${STEPS[k][0]} ${esc(STEPS[k][1])}</li>`); hud();
+          if (next === STEPS.length) { const s = miss === 0 ? 3 : miss <= 2 ? 2 : miss <= 4 ? 1 : 0;
+            timers.push(setTimeout(() => done(s, s ? `구명조끼 확인 끝! 실수 ${miss}번. 어른이 먼저 입고 아이 것을 확인해 줘요.` : `실수 ${miss}번 — 맞는 크기, 끈 모두, 가랑이 끈, 들어 보기! 다시 해 봐요.`), 700)); }
+          else say('좋아요! 다음은?'); }
+        else { miss++; bad(); hud(); say(`앗, 아직이에요! 「${STEPS[next][1]}」가 먼저예요.`); } }); }
+    phase1();
+    return () => { on = false; timers.forEach(clearTimeout); delete el.dataset.busy; };
+  }
+
+  const GAMES = { vest: gVest, seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
 
   /* ---------- 화면 ---------- */
   function view(el, opts) {
