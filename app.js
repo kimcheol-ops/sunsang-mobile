@@ -4,7 +4,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const VERSION = '10.8-mobile';
+const VERSION = '10.9-mobile';
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
              set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
@@ -137,6 +137,7 @@ $('m8').onclick = () => { method = 8; ls.set('m.mul', 8); renderTide(); };
 
 // ── 지도 ──
 let map = null, pins = null; const ovs = {};
+let routeLayer = null; const rd = { on: false, pts: [], line: null };   // 🧭 내 낚시 길(그리는 중인 선)
 function initMap() {
   if (map || !window.L) return;
   map = L.map('map', { zoomControl: true }).setView([35.9, 127.8], 6);
@@ -145,16 +146,17 @@ function initMap() {
   ovs.depth = L.tileLayer.wms('https://wms.gebco.net/mapserv?', { layers: 'GEBCO_LATEST', format: 'image/png', transparent: true, opacity: .45, attribution: 'GEBCO' });
   const d = new Date(Date.now() - 20 * 86400000);   // MUR 합성 수온은 며칠 늦게 올라와 20일 전 날짜를 씀
   ovs.sst = L.tileLayer(`https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/GHRSST_L4_MUR_Sea_Surface_Temperature/default/${iso(d)}/GoogleMapsCompatible_Level7/{z}/{y}/{x}.png`, { maxNativeZoom: 7, maxZoom: 12, opacity: .7, attribution: `NASA GIBS 수온 ${iso(d)}` });
-  pins = L.layerGroup().addTo(map); spotLayer = L.layerGroup().addTo(map); ovs.wind = L.layerGroup();
+  pins = L.layerGroup().addTo(map); spotLayer = L.layerGroup().addTo(map); routeLayer = L.layerGroup().addTo(map); ovs.wind = L.layerGroup();
   document.querySelectorAll('[data-ov]').forEach(b => b.onclick = () => { const k = b.dataset.ov, on = b.getAttribute('aria-pressed') !== 'true';
     b.setAttribute('aria-pressed', on); on ? ovs[k].addTo(map) : map.removeLayer(ovs[k]); if (k === 'wind' && on) drawWind(); });
   map.on('click', async e => {
+    if (rd.on) { rd.pts.push([e.latlng.lat, e.latlng.lng]); drawDraft(); routeUi(); return; }   // 길 그리는 중엔 점만 찍음
     const { lat, lng } = e.latlng, pop = L.popup().setLatLng(e.latlng).setContent('해양 정보 받는 중…').openOn(map);
     try { const m = await fetch(`https://marine-api.open-meteo.com/v1/marine?latitude=${lat.toFixed(3)}&longitude=${lng.toFixed(3)}&current=wave_height,sea_surface_temperature&timezone=Asia%2FSeoul`).then(r => r.json());
       const c = m.current || {}; pop.setContent((c.wave_height == null ? '육지이거나 자료 없음' : `파고 <b>${c.wave_height.toFixed(1)}m</b> · 수온 <b>${(c.sea_surface_temperature ?? 0).toFixed(1)}℃</b>`) + spotBtn(lat, lng)); }
     catch (x) { pop.setContent('정보를 받지 못했습니다' + spotBtn(lat, lng)); }
   });
-  drawPins(); drawSpots();
+  drawPins(); drawSpots(); drawRoutes(); routeUi();
 }
 function drawPins() {
   if (!pins || !results) return;
@@ -357,9 +359,19 @@ function spotFile(kind) {
 function parseSpotFile(text) {
   const doc = new DOMParser().parseFromString(text, 'application/xml'); if (doc.querySelector('parsererror')) return null;
   const out = [], nm = (el, i) => ((el.getElementsByTagName('name')[0] || {}).textContent || '').trim() || `가져온 포인트 ${i + 1}`;
-  [...doc.getElementsByTagName('wpt'), ...doc.getElementsByTagName('rtept')].forEach((w, i) => out.push({ name: nm(w, i), lat: +w.getAttribute('lat'), lon: +w.getAttribute('lon') }));
+  [...doc.getElementsByTagName('wpt')].forEach((w, i) => out.push({ name: nm(w, i), lat: +w.getAttribute('lat'), lon: +w.getAttribute('lon') }));
   [...doc.getElementsByTagName('Placemark')].forEach((p, i) => { const pt = p.getElementsByTagName('Point')[0], c = pt && pt.getElementsByTagName('coordinates')[0]; if (!c) return; const [lo, la] = c.textContent.trim().split(/[\s,]+/).map(Number); out.push({ name: nm(p, i), lat: la, lon: lo }); });
-  return out.filter(s => isFinite(s.lat) && isFinite(s.lon) && Math.abs(s.lat) <= 90 && Math.abs(s.lon) <= 180);
+  const ok = (la, lo) => isFinite(la) && isFinite(lo) && Math.abs(la) <= 90 && Math.abs(lo) <= 180;
+  const pts = out.filter(s => ok(s.lat, s.lon));
+  // 🧭 길(선): GPX rte·trk, KML LineString → 내 낚시 길(점 2,000개 넘으면 골고루 줄임)
+  const thin = a => { a = a.filter(p => ok(p[0], p[1])); if (a.length <= 2000) return a; const st = a.length / 2000; return Array.from({ length: 2000 }, (_, k) => a[Math.floor(k * st)]).concat([a[a.length - 1]]); };
+  const lines = [];
+  [...doc.getElementsByTagName('rte')].forEach((r, i) => lines.push({ name: nm(r, i).replace('가져온 포인트', '가져온 길'), pts: [...r.getElementsByTagName('rtept')].map(p => [+p.getAttribute('lat'), +p.getAttribute('lon')]) }));
+  [...doc.getElementsByTagName('trk')].forEach((r, i) => lines.push({ name: nm(r, i).replace('가져온 포인트', '가져온 길'), pts: [...r.getElementsByTagName('trkpt')].map(p => [+p.getAttribute('lat'), +p.getAttribute('lon')]) }));
+  [...doc.getElementsByTagName('Placemark')].forEach((p, i) => { const ls_ = p.getElementsByTagName('LineString')[0], c = ls_ && ls_.getElementsByTagName('coordinates')[0]; if (!c) return;
+    lines.push({ name: nm(p, i).replace('가져온 포인트', '가져온 길'), pts: c.textContent.trim().split(/\s+/).map(t => { const [lo, la] = t.split(',').map(Number); return [la, lo]; }) }); });
+  pts.routes = lines.map(l => ({ name: l.name, pts: thin(l.pts) })).filter(l => l.pts.length >= 2);
+  return pts;
 }
 function importSpots(file) {
   if (!file) return;
@@ -369,7 +381,9 @@ function importSpots(file) {
   fr.onload = () => {
     const got = parseSpotFile(String(fr.result));
     if (!got) { alert('GPX·KML 파일이 아니거나 읽을 수 없어요.'); return; }
-    if (!got.length) { alert('파일에 포인트(지점)가 없어요. 이동 경로(트랙)는 가져오지 않아요.'); return; }
+    if (!got.length && !got.routes.length) { alert('파일에 포인트(지점)나 길(선)이 없어요.'); return; }
+    if (got.routes.length) importRoutes(got.routes);
+    if (!got.length) return;
     const have = spots(), near = (a, b) => Math.abs(a.lat - b.lat) < 5e-5 && Math.abs(a.lon - b.lon) < 5e-5;
     const add = []; got.forEach(s => { if (!have.concat(add).some(h => near(h, s))) add.push(s); });
     const room = Math.max(0, 500 - have.length), take = add.slice(0, room), now = Date.now(), at = new Date().toISOString();
@@ -382,6 +396,64 @@ function importSpots(file) {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-spotfile]'); if (!b) return; const k = b.dataset.spotfile; if (k === 'in') $('spotIn').click(); else spotFile(k); });
 document.addEventListener('change', e => { if (e.target.id === 'spotIn') { importSpots(e.target.files[0]); e.target.value = ''; } });
+
+// 🧭 내 낚시 길(선) — 지도를 차례로 눌러 배가 다닐 길·끌낚시 길을 그리고 저장·GPX로 내보내기(이 기기에만, 허락 2026-12-10)
+const ROUTE_MAX = 100;
+const routes = () => ls.get('m.routes', []);
+const pathKm = pts => pts.slice(1).reduce((s, p, i) => s + K.distance({ lat: pts[i][0], lon: pts[i][1] }, { lat: p[0], lon: p[1] }).km, 0);
+function drawRoutes() {
+  if (!routeLayer) return; routeLayer.clearLayers();
+  routes().forEach(r => { const km = pathKm(r.pts);
+    L.polyline(r.pts, { color: '#F5C46B', weight: 4, opacity: .9, dashArray: '8 6' }).bindPopup(`<b>🧭 ${esc(r.name)}</b><br>${r.pts.length}점 · ${km.toFixed(1)}km (${(km / 1.852).toFixed(1)}해리)`).addTo(routeLayer);
+    L.circleMarker(r.pts[0], { radius: 5, color: '#0B1A1F', weight: 2, fillColor: '#5ED39C', fillOpacity: 1, interactive: false }).addTo(routeLayer); });
+}
+function drawDraft() { if (!map) return; if (rd.line) map.removeLayer(rd.line); rd.line = rd.pts.length ? L.polyline(rd.pts, { color: '#5ED3E0', weight: 4 }).addTo(map) : null; }
+function routeUi() {
+  const b = $('routeBar'); if (!b) return;
+  b.innerHTML = rd.on ? `<span class="small" data-rdinfo><b>✏️ 그리는 중</b> — 지도를 차례로 눌러요 · ${rd.pts.length}점 · ${pathKm(rd.pts).toFixed(2)}km</span>
+      <button class="chip" data-route="undo" ${rd.pts.length ? '' : 'disabled'}>↩ 한 점 빼기</button><button class="chip" data-route="save" ${rd.pts.length >= 2 ? '' : 'disabled'}>✔ 저장</button><button class="chip" data-route="cancel">✕ 그만</button>`
+    : `<button class="chip" data-route="start">✏️ 길 그리기</button>${routes().length ? '<button class="chip" data-route="gpx">📤 길 GPX로 내보내기</button>' : ''}`;
+  renderRoutes();
+}
+function routeAct(k) {
+  if (k === 'start') { if (!map) { alert('지도를 먼저 열어 주세요.'); return; } rd.on = true; rd.pts = []; map.closePopup(); $('mapInfo').textContent = '✏️ 길 그리기: 지도를 차례로 눌러 점을 찍으세요(2점 이상이면 저장).'; }
+  else if (k === 'undo') rd.pts.pop();
+  else if (k === 'cancel') { rd.on = false; rd.pts = []; }
+  else if (k === 'save') {
+    if (rd.pts.length < 2) { alert('점을 2개 이상 찍어 주세요.'); return; }
+    if (routes().length >= ROUTE_MAX) { alert(`길은 ${ROUTE_MAX}개까지 저장돼요. 안 쓰는 길을 지워 주세요.`); return; }
+    const c = rd.pts[0], name = prompt('길 이름 (예: 녹도 남쪽 끌낚시 길)', `${nearestRegion(c[0], c[1]).name} 길 ${routes().length + 1}`); if (!name) return;
+    ls.set('m.routes', routes().concat({ id: Date.now(), name: name.slice(0, 40), pts: rd.pts.map(p => [+p[0].toFixed(6), +p[1].toFixed(6)]), at: new Date().toISOString() }));
+    rd.on = false; rd.pts = []; drawRoutes();
+  }
+  else if (k === 'gpx') return routeFile();
+  drawDraft(); routeUi();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-route]'); if (b && !b.disabled) routeAct(b.dataset.route); });
+function renderRoutes() {
+  const el = $('routeList'); if (!el) return; const list = routes();
+  el.innerHTML = list.length ? list.map(r => `<div class="rrow" data-rt="${r.id}"><div><b>🧭 ${esc(r.name)}</b><small>${r.pts.length}점 · ${pathKm(r.pts).toFixed(1)}km · ${r.at.slice(0, 10)}</small></div><span></span><button class="chip" data-delrt="${r.id}" aria-label="삭제">✕</button></div>`).join('')
+    : '<div class="small muted">「✏️ 길 그리기」를 누르고 지도를 차례로 누르면 배가 다닐 길·끌낚시 길을 선으로 저장해요. GPX 파일의 길(경로·트랙)도 위 「📥 GPX·KML 가져오기」로 넣을 수 있어요. 이 기기에만 저장됩니다(비공개).</div>';
+  el.querySelectorAll('[data-rt]').forEach(r => r.onclick = e => { if (e.target.closest('[data-delrt]')) return; const o = routes().find(x => x.id === +r.dataset.rt); if (o && map) map.fitBounds(L.latLngBounds(o.pts), { padding: [30, 30] }); });
+  el.querySelectorAll('[data-delrt]').forEach(b => b.onclick = () => { if (confirm('이 길을 지울까요?')) { ls.set('m.routes', routes().filter(o => o.id !== +b.dataset.delrt)); drawRoutes(); routeUi(); } });
+}
+function routeFile() {
+  const list = routes(); if (!list.length) { alert('내보낼 길이 없어요.'); return; }
+  const t = new Date().toISOString();
+  const body = `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="출조 관제 우주 프로" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>내 낚시 길</name><time>${t}</time></metadata>\n${list.map(r => `<rte><name>${esc(r.name)}</name>${r.pts.map(p => `<rtept lat="${p[0]}" lon="${p[1]}"/>`).join('')}</rte>`).join('\n')}\n</gpx>\n`;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([body], { type: 'application/gpx+xml' })); a.download = `내낚시길-${t.slice(0, 10)}.gpx`; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+function importRoutes(list) {
+  const have = routes(), same = (a, b) => a.pts.length === b.pts.length && Math.abs(a.pts[0][0] - b.pts[0][0]) < 5e-5 && Math.abs(a.pts[0][1] - b.pts[0][1]) < 5e-5;
+  const add = list.filter(r => !have.some(h => same(h, r))), take = add.slice(0, Math.max(0, ROUTE_MAX - have.length));
+  if (!take.length) { alert(add.length ? `길은 ${ROUTE_MAX}개까지 저장돼요.` : '새 길이 없어요(이미 있는 길).'); return; }
+  if (!confirm(`길(선) ${take.length}개를 내 낚시 길에 더할까요?`)) return;
+  const now = Date.now(), at = new Date().toISOString();
+  ls.set('m.routes', have.concat(take.map((r, i) => ({ id: now + i, name: String(r.name).slice(0, 40), pts: r.pts.map(p => [+p[0].toFixed(6), +p[1].toFixed(6)]), at }))));
+  drawRoutes(); routeUi();
+}
+routeUi();
 function locateMe(save) {
   if (!navigator.geolocation) { $('mapInfo').textContent = '이 브라우저는 위치를 지원하지 않습니다'; return; }
   $('mapInfo').textContent = '위치 확인 중… (권한을 허용해 주세요)';
