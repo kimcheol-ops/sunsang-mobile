@@ -146,6 +146,12 @@
       ['angler', '바로: 끈은 전부 잠그고, 아이용은 다리 사이로 지나는 끈(가랑이 끈)도 꼭 채워. 어깨를 잡고 들어 봤을 때 턱 위로 올라오면 다시 조여야 해.'],
       ['ok', '물결이: 어른이 먼저 입고 아이 것을 확인해 주기! 가족 나들이 약속 둘째!']],
       '구명조끼는 몸무게에 맞는 크기로, 끈을 모두 잠그고 들어 봐서 턱 위로 올라오지 않게.', 'vest', '🦺 꼭 맞는 구명조끼', '먼저 아이들 몸무게에 맞는 구명조끼를 짝지어요. 그다음 입히는 순서를 맞혀요.'],
+    ['추운 바다, 따뜻하게', [
+      ['wave', '새봄: 겨울 바다 바람이 너무 차가워! 손가락이 얼어서 낚싯줄이 안 잡혀…'],
+      ['mermaid', '물결이: 옷은 얇은 걸 여러 겹 입고, 바람 막는 겉옷에 모자·목도리까지! 젖은 장갑은 더 차가우니 여벌로 바꿔.'],
+      ['angler', '바로: 따뜻한 물을 조금씩 마시고, 몸이 덜덜 떨리면 낚시를 멈추고 따뜻한 곳에서 쉬어야 해. 술은 몸을 더 차게 만들어.'],
+      ['ok', '물결이: 몸이 따뜻해야 오래 즐길 수 있어. 가족 나들이 약속 셋째!']],
+      '겨울 낚시는 여러 겹 옷·모자·여벌 장갑, 따뜻한 물. 몸이 떨리면 멈추고 쉬어요.', 'warm', '🧤 체온 지키며 낚시하기', '20초 동안 낚시해요. 체온이 내려가면 따뜻한 물을 마시거나 차에서 쉬고, 장갑이 젖으면 바꿔요(1~4 키). 체온이 바닥나면 실패!'],
   ];
   // 시즌 표: [시즌 이름, 시작 화(0부터), 끝(미포함), 배지 그림, 배지 이름, 완주 문구]
   const SEASONS = [
@@ -923,7 +929,46 @@
     return () => { on = false; timers.forEach(clearTimeout); delete el.dataset.busy; };
   }
 
-  const GAMES = { vest: gVest, seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
+  /* 23) 체온 지키며 낚시하기 (시즌 5 · 23화) — 체온 게이지 관리: 젖은 장갑·찬 바람은 체온을 더 빨리 뺏음 */
+  function gWarm(el, done) {
+    const TICK = 500, END = 40;
+    let on = true, t = 0, temp = 100, low = 100, fish = 0, wet = false, wind = false, rest = 0, busy = 0, cup = 0, timers = [], msg = '체온을 지키며 물고기를 낚아요!';
+    const ACT = [['fish', '🎣 낚시', '1'], ['glove', '🧤 장갑 바꾸기', '2'], ['tea', '☕ 따뜻한 물', '3'], ['car', '🚐 차에서 쉬기', '4']];
+    el.innerHTML = `<div class="hud" data-hud></div><div class="sbox" style="background:#0E2236;text-align:center">
+      <div style="height:18px;border-radius:9px;background:#22364A;overflow:hidden;margin:4px 0"><div data-bar style="height:100%;width:100%;background:#E8553D;transition:width .3s"></div></div>
+      <div style="font-size:42px;min-height:52px" data-pic>🧍🎣</div><div style="font-weight:800;min-height:40px" data-say></div>
+      <div class="steps">${ACT.map(a => `<button type="button" data-act="${a[0]}">${a[1]} <small>(${a[2]})</small></button>`).join('')}</div></div>`;
+    const draw = () => {
+      el.querySelector('[data-hud]').innerHTML = `<span>⏱ ${Math.max(0, Math.ceil((END - t) / 2))}초</span><span>🐟 ${fish}</span><span>🌡 ${Math.round(temp)}</span>`;
+      const bar = el.querySelector('[data-bar]'); bar.style.width = Math.max(0, temp) + '%'; bar.style.background = temp > 50 ? '#E8553D' : temp > 30 ? '#E8B04A' : '#5BA8E0';
+      el.querySelector('[data-pic]').textContent = rest ? '🚐💤' : (temp <= 30 ? '🥶' : '🧍') + (wet ? '💧' : '') + (wind ? '🌬️' : '') + '🎣';
+      el.querySelector('[data-say]').textContent = msg; };
+    function act(k) { if (!on || rest) return;
+      if (k === 'fish') { if (busy) return; if (temp <= 30) { bad(); msg = '손이 얼어서 챔질 실패! 몸부터 녹여요.'; } else { fish++; good(); busy = 2; msg = '한 마리 낚았어요!'; } }
+      else if (k === 'glove') { if (wet) { wet = false; good(); msg = '마른 장갑으로 바꿨어요. 손이 덜 시려요.'; } else msg = '장갑은 아직 말라 있어요.'; }
+      else if (k === 'tea') { if (cup) { msg = '조금씩 나눠 마셔요. 잠시 뒤에 다시!'; } else { temp = Math.min(100, temp + 15); cup = 6; good(); msg = '따뜻한 물 한 모금! 체온이 올라요.'; } }
+      else if (k === 'car') { rest = 4; temp = 100; msg = '따뜻한 차 안에서 잠깐 쉬어요(낚시는 잠시 멈춤).'; }
+      draw(); }
+    function tick() { if (!on) return; t++;
+      if (busy) busy--; if (cup) cup--;
+      if (rest) { rest--; if (!rest) msg = '다시 낚시하러 가요!'; }
+      else { temp -= 2 + (wet ? 2.5 : 0) + (wind ? 2 : 0);
+        if (!wet && t % 9 === 4) { wet = true; msg = '앗, 물이 튀어 장갑이 젖었어요! 💧'; }
+        if (t % 12 === 6) { wind = !wind; msg = wind ? '찬 바람이 세졌어요! 🌬️' : '바람이 잦아들었어요.'; } }
+      low = Math.min(low, temp);
+      if (temp <= 0) { on = false; clearInterval(iv); bad(); draw(); return done(0, '체온이 바닥났어요! 몸이 덜덜 떨리면 낚시를 멈추고 따뜻한 곳에서 쉬어야 해요. 다시 해 봐요.'); }
+      draw();
+      if (t >= END) { on = false; clearInterval(iv);
+        const s = fish >= 12 ? 3 : fish >= 8 ? 2 : fish >= 4 ? 1 : 0;
+        done(s, s ? `${fish}마리를 낚고 체온도 지켰어요(가장 낮을 때 ${Math.round(low)}). 따뜻해야 오래 즐겨요!` : `${fish}마리 — 체온을 지키면서 틈틈이 낚아 봐요. 다시 도전!`); } }
+    el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act));
+    const kd = e => { const a = ACT.find(x => x[2] === e.key); if (a) { e.preventDefault(); act(a[0]); } };
+    addEventListener('keydown', kd); draw();
+    const iv = setInterval(tick, TICK);
+    return () => { on = false; clearInterval(iv); removeEventListener('keydown', kd); timers.forEach(clearTimeout); };
+  }
+
+  const GAMES = { warm: gWarm, vest: gVest, seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
 
   /* ---------- 화면 ---------- */
   function view(el, opts) {
