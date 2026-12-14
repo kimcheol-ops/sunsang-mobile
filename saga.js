@@ -152,6 +152,12 @@
       ['angler', '바로: 따뜻한 물을 조금씩 마시고, 몸이 덜덜 떨리면 낚시를 멈추고 따뜻한 곳에서 쉬어야 해. 술은 몸을 더 차게 만들어.'],
       ['ok', '물결이: 몸이 따뜻해야 오래 즐길 수 있어. 가족 나들이 약속 셋째!']],
       '겨울 낚시는 여러 겹 옷·모자·여벌 장갑, 따뜻한 물. 몸이 떨리면 멈추고 쉬어요.', 'warm', '🧤 체온 지키며 낚시하기', '20초 동안 낚시해요. 체온이 내려가면 따뜻한 물을 마시거나 차에서 쉬고, 장갑이 젖으면 바꿔요(1~4 키). 체온이 바닥나면 실패!'],
+    ['잡은 물고기는 신선하게', [
+      ['fish', '새봄: 우럭 잡았다! 집에 갈 때까지 양동이에 넣어 둘까?'],
+      ['mermaid', '물결이: 바로 얼음 든 아이스박스에! 햇볕 아래 두면 금방 상하고 냄새가 나. 바닷물에 얼음을 섞으면 더 빨리 차가워져.'],
+      ['angler', '바로: 넣고 나면 뚜껑은 꼭 닫기. 열어 두면 얼음이 금방 녹아. 얼음이 줄면 미리 채워 두고.'],
+      ['clean', '물결이: 집에 가면 바로 손질하고, 아이스박스는 깨끗이 씻어 말리기! 가족 나들이 약속 넷째!']],
+      '잡은 물고기는 바로 얼음 든 아이스박스에 넣고 뚜껑을 닫아요. 얼음이 줄면 미리 채워요.', 'cool', '🧊 신선하게 아이스박스', '20초 동안 잡힌 물고기를 아이스박스에 넣어요(1). 넣은 뒤엔 뚜껑을 닫고(3), 얼음이 줄면 채워요(2). 갑판에 오래 둔 물고기는 상해요!'],
   ];
   // 시즌 표: [시즌 이름, 시작 화(0부터), 끝(미포함), 배지 그림, 배지 이름, 완주 문구]
   const SEASONS = [
@@ -968,7 +974,43 @@
     return () => { on = false; clearInterval(iv); removeEventListener('keydown', kd); timers.forEach(clearTimeout); };
   }
 
-  const GAMES = { warm: gWarm, vest: gVest, seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
+  function gCool(el, done) {
+    const TICK = 500, END = 40;
+    let on = true, t = 0, deck = [], fresh = 0, spoil = 0, ice = 100, lid = true, msg = '물고기가 잡히면 바로 아이스박스에!';
+    const ACT = [['put', '🐟➡🧊 넣기', '1'], ['ice', '🧊 얼음 채우기', '2'], ['lid', '📦 뚜껑 닫기', '3']];
+    el.innerHTML = `<div class="hud" data-hud></div><div class="sbox" style="background:#0E2236;text-align:center">
+      <div style="display:flex;gap:6px;align-items:center;justify-content:center"><span>얼음</span><div style="flex:1;max-width:240px;height:16px;border-radius:8px;background:#22364A;overflow:hidden"><div data-bar style="height:100%;width:100%;background:#5AD1F0;transition:width .3s"></div></div></div>
+      <div style="font-size:30px;min-height:44px;margin-top:6px" data-deck></div>
+      <div style="font-size:40px;min-height:50px" data-box></div><div style="font-weight:800;min-height:40px" data-say></div>
+      <div class="steps">${ACT.map(a => `<button type="button" data-act="${a[0]}">${a[1]} <small>(${a[2]})</small></button>`).join('')}</div></div>`;
+    const draw = () => {
+      el.querySelector('[data-hud]').innerHTML = `<span>⏱ ${Math.max(0, Math.ceil((END - t) / 2))}초</span><span>✨ 신선 ${fresh}</span><span>🤢 상함 ${spoil}</span>`;
+      const bar = el.querySelector('[data-bar]'); bar.style.width = Math.max(0, ice) + '%'; bar.style.background = ice > 40 ? '#5AD1F0' : ice > 15 ? '#E8B04A' : '#E8553D';
+      el.querySelector('[data-deck]').innerHTML = deck.length ? deck.map(a => a > 5 ? '🥵🐟' : '🐟').join(' ') : '<small class="muted">갑판이 깨끗해요</small>';
+      el.querySelector('[data-box]').textContent = (lid ? '📦' : '📭') + (ice <= 0 ? '💧' : '🧊');
+      el.querySelector('[data-say]').textContent = msg; };
+    function act(k) { if (!on) return;
+      if (k === 'put') { if (!deck.length) { msg = '아직 잡힌 물고기가 없어요.'; } else if (ice <= 0) { bad(); msg = '얼음이 없어요! 먼저 얼음을 채워요.'; } else { deck.shift(); fresh++; lid = false; good(); msg = '쏙! 이제 뚜껑을 닫아요.'; } }
+      else if (k === 'ice') { if (ice > 70) msg = '얼음은 아직 넉넉해요.'; else { ice = 100; good(); msg = '얼음을 가득 채웠어요.'; } }
+      else if (k === 'lid') { if (lid) msg = '뚜껑은 이미 닫혀 있어요.'; else { lid = true; good(); msg = '뚜껑 닫기 완료! 찬 기운이 안 빠져요.'; } }
+      draw(); }
+    function tick() { if (!on) return; t++;
+      ice = Math.max(0, ice - (lid ? 1.5 : 6));
+      deck = deck.map(a => a + 1); const bad1 = deck.filter(a => a >= 8).length;
+      if (bad1) { spoil += bad1; deck = deck.filter(a => a < 8); bad(); msg = '갑판에 오래 둔 물고기가 상했어요! 🤢'; }
+      if (t % 4 === 1 || (t > 20 && t % 3 === 0)) { deck.push(0); msg = '한 마리 올라왔어요! 🐟'; }
+      if (!lid && t % 3 === 0) msg = '뚜껑이 열려 있어요! 얼음이 빨리 녹아요.';
+      draw();
+      if (t >= END) { on = false; clearInterval(iv); spoil += deck.length;
+        const s = spoil === 0 && fresh >= 12 ? 3 : spoil <= 1 && fresh >= 9 ? 2 : spoil <= 3 && fresh >= 5 ? 1 : 0;
+        done(s, s ? `신선하게 ${fresh}마리 챙겼어요(상한 물고기 ${spoil}). 바로 넣고, 뚜껑 닫고, 얼음 채우기!` : `신선 ${fresh} · 상함 ${spoil} — 잡자마자 넣고 뚜껑을 닫아 봐요. 다시 도전!`); } }
+    el.querySelectorAll('[data-act]').forEach(b => b.onclick = () => act(b.dataset.act));
+    const kd = e => { const a = ACT.find(x => x[2] === e.key); if (a) { e.preventDefault(); act(a[0]); } };
+    addEventListener('keydown', kd); draw();
+    const iv = setInterval(tick, TICK);
+    return () => { on = false; clearInterval(iv); removeEventListener('keydown', kd); };
+  }
+  const GAMES = { cool: gCool, warm: gWarm, vest: gVest, seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
 
   /* ---------- 화면 ---------- */
   function view(el, opts) {
