@@ -76,6 +76,11 @@
         <h2 id="hTour"><b>🏆 선상·낚시 대회</b><span>지역 홍보</span></h2>
         <div id="tours"></div>
       </section>
+      <section class="card" aria-labelledby="hLaw" id="lawCard" hidden>
+        <h2 id="hLaw"><b>⚖ 낚시 법·제도 소식</b><span id="lawSub"></span></h2>
+        <div id="lawList" style="display:grid;gap:6px"></div>
+        <div class="muted" style="font-size:12px" id="lawNote"></div>
+      </section>
     </div>
   </div>
 
@@ -100,6 +105,7 @@
   <div class="foot" id="foot"></div>
 </div>
 <script src="today-data.js"></script>
+<script src="law-data.js" onerror="window.LAW_DATA=null"></script>
 <script src="yt-data.js" onerror="window.YT_DATA=null"></script>
 <script src="angler.js"></script>
 <script src="sea-data.js"></script>
@@ -227,6 +233,19 @@ render();
     + L.map(r => `<a class="gearv" href="${esc(r.url)}" target="_blank" rel="noopener" style="display:grid;gap:3px;padding:8px 10px;border:1px dashed var(--line);border-radius:8px;color:inherit;text-decoration:none"><span style="font-size:11.5px;font-weight:700;color:#FF8A8D">조황 글 목록 · ${esc(r.region)}</span><b style="font-size:13px">${esc(r.title)}</b><span class="muted" style="font-size:12px">마릿수는 글을 열어 확인하세요(내용 복사 안 함).</span></a>`).join('');
   $('gearNote').textContent = (D.gearNote || '') + ' 광고비를 받지 않고, 확인된 공식 글만 올립니다.';
   document.querySelectorAll('.gearv').forEach(a => a.addEventListener('click', ev => { if (window.chrome && window.chrome.webview) { ev.preventDefault(); post({ type: 'open', url: a.href }); } }));
+})();
+// ⚖ 낚시 법·제도 소식 — law-data.js(매일 업데이트가 원문으로 확인한 것만). 발의·입법예고는 「확정 아님」
+(function laws() {
+  const L = window.LAW_DATA, items = (L && L.items) || []; if (!L) return; $('lawCard').hidden = false;
+  $('lawSub').textContent = `${L.at} 확인 · ${items.length}건`;
+  const SC = { '발의': '#F5C46B', '위원회 심사': '#F5C46B', '입법예고': '#F5C46B', '본회의 통과': '#8CC8F2', '공포': '#8CC8F2', '시행 예정': '#6FD3A4', '시행': '#6FD3A4' };
+  $('lawList').innerHTML = items.length ? items.map(x => `<div style="display:grid;gap:3px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)">
+      <span style="font-size:11.5px;font-weight:700;color:${SC[x.stage] || '#ccc'}">${esc(x.stage)} · ${esc(x.law)} · ${esc(x.date)}${x.effective ? ` → 시행 ${esc(x.effective)}` : ''}${x.final ? '' : ' · <span style="color:#FF8A8D">확정 아님</span>'}</span>
+      <b style="font-size:13.5px;line-height:1.35">${esc(x.title)}</b><span class="muted" style="font-size:12px">${esc(x.summary || '')}</span>
+      <span style="font-size:12px">${(x.src || []).map(s => `<a class="lawv" href="${esc(s.url)}" target="_blank" rel="noopener" style="color:#8CC8F2">📄 ${esc(s.name)}</a>`).join(' · ')}</span></div>`).join('')
+    : '<div class="empty">오늘 새로 확인된 낚시 관련 법·제도 소식이 없어요.</div>';
+  $('lawNote').textContent = (L.note || '') + ' 법률 상담이 아니며, 원문 확인이 우선입니다.';
+  document.querySelectorAll('.lawv').forEach(a => a.addEventListener('click', ev => { if (window.chrome && window.chrome.webview) { ev.preventDefault(); post({ type: 'open', url: a.href }); } }));
 })();
 post({ type: 'ready' });
 </script>
