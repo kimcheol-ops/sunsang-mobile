@@ -4,7 +4,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const VERSION = '11.6-mobile';
+const VERSION = '11.7-mobile';
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
              set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
@@ -696,8 +696,8 @@ function go(v) {
   if (v === 'hmi' && !results) refresh();
   if (v === 'hmi') ensureFun();
   // 오늘의 바다 소식 · 낚시점·선상: PC와 같은 화면(today.html · places.html)을 처음 열 때만 불러옴
-  if (v === 'news' || v === 'places' || v === 'sea' || v === 'globe' || v === 'seamap') { const f = $(v + 'Frame'); if (!f.src) f.src = v === 'news' ? 'today.html' : v === 'sea' ? 'sea.html' : v === 'globe' ? 'globe.html' : v === 'seamap' ? 'seamap.html' : 'places.html'; }
-  if (v !== 'news' && v !== 'places' && v !== 'sea' && v !== 'globe' && v !== 'seamap') ls.set('m.tab', v);
+  if (v === 'news' || v === 'places' || v === 'sea' || v === 'globe' || v === 'seamap' || v === 'play') { const f = $(v + 'Frame'); if (!f.src) f.src = v === 'play' ? 'play.html' : v === 'news' ? 'today.html' : v === 'sea' ? 'sea.html' : v === 'globe' ? 'globe.html' : v === 'seamap' ? 'seamap.html' : 'places.html'; }
+  if (v !== 'news' && v !== 'places' && v !== 'sea' && v !== 'globe' && v !== 'seamap' && v !== 'play') ls.set('m.tab', v);
   scrollTo(0, 0);
 }
 document.querySelector('nav.tabbar').onclick = e => { const b = e.target.closest('button[data-go]'); if (b) go(b.dataset.go); };

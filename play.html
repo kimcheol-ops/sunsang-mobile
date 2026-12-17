@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>놀이터</title>
+<style>
+  html, body { margin: 0; background: #15191E; color: #E6EAEE; font: 13.5px/1.5 'Malgun Gothic', 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; color-scheme: dark; }
+  #app { padding: 10px max(12px, env(safe-area-inset-right, 0px)) 24px max(12px, env(safe-area-inset-left, 0px)); max-width: 860px; margin: 0 auto; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="yt-data.js" onerror="window.YT_DATA=null"></script>
+<script src="play.js"></script>
+<script>
+  // PC 「🎶 놀이터」 탭 · 휴대폰 앱: 이 기기에만 저장(함께 보기는 조황 수첩 놀이터에서 — 공유 코드로 옮김)
+  window.playApi = PlayApp.mount(document.getElementById('app'), { yt: window.YT_DATA });
+  // PC: 링크는 앱 밖 브라우저로
+  document.addEventListener('click', e => { const a = e.target.closest('a[target=_blank]'); if (a && window.chrome && window.chrome.webview) { e.preventDefault(); window.chrome.webview.postMessage({ type: 'open', url: a.href }); } });
+  try { window.chrome.webview.postMessage({ type: 'ready' }); } catch (e) {}
+</script>
+</body>
+</html>

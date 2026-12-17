@@ -93,6 +93,10 @@
     <div class="chips"><button class="chip" data-goto="hmi">← 관제</button><button class="chip" data-goto="places">🏪 낚시점·선상</button></div>
     <iframe id="seaFrame" title="섬 · 바다 속" class="subpage"></iframe>
   </div>
+  <div data-view="play" hidden>
+    <div class="chips"><button class="chip" data-goto="hmi">← 관제</button><button class="chip" data-goto="game">🎮 게임</button></div>
+    <iframe id="playFrame" title="놀이터" class="subpage" allow="microphone; clipboard-write"></iframe>
+  </div>
   <div data-view="globe" hidden>
     <div class="chips"><button class="chip" data-goto="hmi">← 관제</button><button class="chip" data-goto="sea">🏝 섬 · 바다 속</button></div>
     <iframe id="globeFrame" title="지구·세계 우주 관제도" class="subpage"></iframe>
@@ -107,6 +111,7 @@
     <div class="chips" style="margin:-4px 0 12px"><button class="chip" data-goto="sea" style="flex:1">🏝 섬길 미리 걷기 · 🌊 바다 속 · 🐚 도감 · 🦀 갯벌 · 🧜 만화</button></div>
     <div class="chips" style="margin:-4px 0 12px"><button class="chip" data-goto="globe" style="flex:1">🌏 지구·세계 우주 관제도 — 나라·명소·바다 속·국내 섬 5D</button></div>
     <div class="chips" style="margin:-4px 0 12px"><button class="chip" data-goto="seamap" style="flex:1">🗺 해상 지도 — 낚시 포인트·현장 사진·수심·3D 바다 속</button></div>
+    <div class="chips" style="margin:-4px 0 12px"><button class="chip" data-goto="play" style="flex:1">🎶 놀이터 — 나만의 노래 · 흥얼거리기 · 책 한 장 · 추천 보드</button></div>
     <section class="card" id="heroCard">
       <div class="hero"><div class="score 미확인" id="bestScore">—<small>지수</small></div>
         <div><div class="small muted">오늘 가장 좋은 바다</div><div style="font:800 22px inherit" id="bestName">—</div><div class="small" id="bestInfo"></div></div></div>
