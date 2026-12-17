@@ -22,9 +22,9 @@
   /* ── 모양 확인(공유 문서는 남이 쓴 것이라 화면에 넣기 전에 늘 다시 확인) ── */
   function cleanSong(s) { if (!s || typeof s !== 'object') return null;
     const lyrics = (Array.isArray(s.lyrics) ? s.lyrics : []).slice(0, 12).map(l => mask(clip(l, 40))).filter(Boolean);
-    const notes = (Array.isArray(s.notes) ? s.notes : []).slice(0, 64).filter(n => Array.isArray(n) && n.length === 2).map(([m, d]) => [Math.max(36, Math.min(84, Math.round(+m || 60))), Math.max(.25, Math.min(4, +d || 1))]);
+    const notes = (Array.isArray(s.notes) ? s.notes : []).slice(0, 128).filter(n => Array.isArray(n) && n.length === 2).map(([m, d]) => [Math.max(36, Math.min(84, Math.round(+m || 60))), Math.max(.25, Math.min(4, +d || 1))]);
     if (!lyrics.length) return null;
-    return { id: clip(s.id, 20) || uid(), title: mask(clip(s.title, 30)) || '이름 없는 노래', topic: mask(clip(s.topic, 40)), mood: MOODS[s.mood] ? s.mood : '신나게', seed: Math.abs(Math.round(+s.seed || 1)) % 1e9, lyrics, notes: notes.length >= 4 ? notes : null, at: clip(s.at, 10) || today() }; }
+    return { id: clip(s.id, 20) || uid(), title: mask(clip(s.title, 30)) || '이름 없는 노래', topic: mask(clip(s.topic, 40)), mood: MOODS[s.mood] ? s.mood : '신나게', seed: Math.abs(Math.round(+s.seed || 1)) % 1e9, lyrics, notes: notes.length >= 4 ? notes : null, ai: s.ai === true && notes.length >= 4, boat: mask(clip(s.boat, 20)), at: clip(s.at, 10) || today() }; }
   function cleanBook(b) { if (!b || typeof b !== 'object' || !clip(b.title, 60)) return null;
     return { id: clip(b.id, 20) || uid(), title: mask(clip(b.title, 60)), author: mask(clip(b.author, 30)), line: mask(clip(b.line, 120)), stars: Math.max(1, Math.min(5, Math.round(+b.stars || 5))), forWho: mask(clip(b.forWho, 40)), at: clip(b.at, 10) || today() }; }
   function cleanRec(r) { if (!r || typeof r !== 'object' || !clip(r.title, 60)) return null;
@@ -60,6 +60,60 @@
       `오늘은 ${w(2)} 날`, `${pick(BANK.thing)} 위로 ${pick(BANK.end)}`, `라라라 ${w(0)}`, `우리 바다 ${pick(BANK.end)}`];
   }
   const syl = line => [...String(line).replace(/[^가-힣a-zA-Z0-9]/g, '')].slice(0, 12);
+
+  /* 🐟 어종별 기본 가사(허락 2026-12-17 사용자 「잡은 어종별로 노래를 가사를 기본 만들어주세요」) — [철, 낚시법, 생김새, 먹는 법]
+   *  {배}는 선상배 이름으로 바뀜(비우면 「우리 배」). 낚시법은 상표 없이 일반 이름만. */
+  const SPECIES = {
+    '우럭': ['겨울', '카드채비', '바위틈 숨은', '매운탕 끓여'], '광어': ['봄 가을', '다운샷', '납작 엎드린', '회 한 접시'], '참돔': ['봄 가을', '타이라바', '빨간 옷 입은', '구이 한 점'],
+    '쭈꾸미': ['가을', '에기 하나', '먹물 쏘는', '샤브샤브'], '갑오징어': ['가을', '에기 둘', '뼈가 단단한', '숙회 한 접시'], '갈치': ['여름 밤', '집어등 아래', '은빛 칼 같은', '조림 한 냄비'],
+    '방어': ['겨울', '메탈 지그', '힘이 센', '두툼한 회'], '감성돔': ['겨울', '찌 하나', '은빛 비늘', '귀한 손님'], '문어': ['여름', '문어 에기', '팔이 여덟', '데쳐 먹자'],
+    '낙지': ['가을', '낙지 봉돌', '뻘 속 숨은', '연포탕'], '볼락': ['겨울 밤', '작은 루어', '눈이 큰', '노릇노릇 구이'], '농어': ['여름', '루어 던져', '바늘 터는', '맑은 탕'],
+  };
+  function speciesLyrics(sp, boat) {
+    const [season, how, look, eat] = SPECIES[sp] || SPECIES['우럭'], b = boat || '우리 배';
+    return [`${b} 타고 바다로`, `${season}엔 ${sp} 잡으러 가자`, `${how} 내려 톡톡톡`, `${look} ${sp}야`,
+      `올라와라 ${sp}`, `${b} 선장님 웃음 가득`, `작은 건 바다로 돌려보내`, `${eat} 오늘은 ${sp} 날`];
+  }
+  /* 📚 노래 틀(바로 고를 수 있는 노래 여러 개) — {배}는 선상배 이름 */
+  const PRESETS = {
+    '첫 출조 노래': ['두근두근 첫 출조', '{배} 타는 날', '구명조끼 딸깍 잠그고', '새벽 바다로 출발', '선장님 말씀 잘 듣고', '봉돌 내려 기다려', '톡 하고 입질 오면', '나도 이제 낚시꾼'],
+    '새벽 항구 노래': ['별이 아직 반짝일 때', '항구에 불이 켜지면', '{배} 엔진 소리', '부릉부릉 출발해', '수평선 위 붉은 해', '갈매기도 인사해', '오늘도 무사히', '돌아오자 우리 항구'],
+    '구명조끼 노래': ['배에 타면 맨 먼저', '구명조끼 입어요', '끈은 모두 딸깍딸깍', '어깨 잡고 확인해', '{배} 위에선', '뛰지 말고 걸어요', '바다는 넓고 깊으니', '안전이 첫 번째'],
+    '쓰레기 되가져가기 노래': ['낚싯줄 한 가닥', '바늘 하나 줍고', '미끼 봉지 챙겨서', '집으로 가져가요', '{배}도 깨끗', '바다도 반짝', '온 자리보다 깨끗하게', '우리 바다 지켜요'],
+    '꽝쳐도 즐거워 노래': ['오늘은 꽝이래도', '바닷바람 시원해', '{배} 위에서', '라면 한 그릇 후루룩', '파도 소리 들으며', '웃음은 만선이야', '다음엔 꼭 잡을 거야', '그래도 즐거워'],
+    '가족 낚시 노래': ['엄마 아빠 손잡고', '{배} 타러 가요', '동생은 갈매기 보고', '나는 낚싯대 들고', '하나 둘 셋 던져', '누가 먼저 잡을까', '사진 한 장 찰칵', '우리 가족 바다 여행'],
+  };
+  const presetLyrics = (name, boat) => (PRESETS[name] || PRESETS['첫 출조 노래']).map(l => l.replace(/\{배\}/g, boat || '우리 배'));
+
+  /* 🤖 AI 멜로디 — Google Magenta(아파치 2.0, 무료, 브라우저 안에서 계산 — 모델만 처음 한 번 받고 내 정보는 보내지 않음) */
+  const MM_URL = 'https://cdn.jsdelivr.net/npm/@magenta/music@1.23.1/dist/magentamusic.min.js', RNN_URL = 'https://storage.googleapis.com/magentadata/js/checkpoints/music_rnn/basic_rnn';
+  let RNN = null, mmLoading = null;
+  function loadMM() { if (window.mm) return Promise.resolve(window.mm);
+    if (!mmLoading) mmLoading = new Promise((res, rej) => { const s = document.createElement('script'); s.src = MM_URL; s.async = true; s.onload = () => window.mm ? res(window.mm) : rej(new Error('AI 모델을 불러오지 못했어요'));
+      s.onerror = () => { mmLoading = null; rej(new Error('AI 모델을 받지 못했어요(인터넷 연결을 확인하세요)')); }; document.head.appendChild(s); });
+    return mmLoading; }
+  async function aiMelody(song, temp) {
+    const mm = await loadMM();
+    if (!RNN) { const r = new mm.MusicRNN(RNN_URL); await r.initialize(); RNN = r; }
+    const tune = makeTune(Object.assign({}, song, { notes: null })), mel = tune.seq.filter(n => n.chord == null).slice(0, 6), toSteps = sec => Math.max(1, Math.round(sec / tune.beat * 4));
+    let st = 0; const seedNotes = mel.map(n => { const a = st; st += toSteps(n.dur); return { pitch: Math.max(48, Math.min(83, n.midi)), quantizedStartStep: a, quantizedEndStep: st }; });
+    const seed = { notes: seedNotes, quantizationInfo: { stepsPerQuarter: 4 }, totalQuantizedSteps: st };
+    const need = song.lyrics.reduce((s, l) => s + Math.max(1, syl(l).length), 0), steps = Math.min(256, need * 2 + 8);
+    const out = await RNN.continueSequence(seed, steps, temp || 1.1);
+    const gen = (out.notes || []).slice().sort((a, b) => a.quantizedStartStep - b.quantizedStartStep).map(n => [n.pitch, Math.max(.25, Math.min(2, (n.quantizedEndStep - n.quantizedStartStep) / 4))]);
+    const notes = seedNotes.map(n => [n.pitch, Math.max(.25, (n.quantizedEndStep - n.quantizedStartStep) / 4)]).concat(gen).slice(0, 128);
+    if (notes.length < 4) throw new Error('AI가 멜로디를 만들지 못했어요. 다시 눌러 보세요.');
+    return notes;
+  }
+  /* 🗣 기계 목소리로 부르기 — 기기에 들어 있는 음성 합성(무료). 글자마다 음 높이를 바꿔 따라 불러요(녹음 파일에는 들어가지 않음) */
+  function singVoice(tune, p) {
+    const ss = window.speechSynthesis; if (!ss || !window.SpeechSynthesisUtterance) return null;
+    const ko = (ss.getVoices() || []).find(v => /^ko/i.test(v.lang)), timers = [];
+    tune.seq.filter(n => n.chord == null).forEach(n => timers.push(setTimeout(() => {
+      const u = new SpeechSynthesisUtterance(n.ch || '라'); u.lang = 'ko-KR'; if (ko) u.voice = ko; u.pitch = Math.max(.1, Math.min(2, .3 + (n.midi - 52) / 18)); u.rate = Math.min(2, Math.max(1, .45 / Math.max(.15, n.dur))); u.volume = 1;
+      ss.cancel(); ss.speak(u); }, Math.max(0, (p.t0 - p.ctx.currentTime + n.t) * 1000))));
+    return () => { timers.forEach(clearTimeout); try { ss.cancel(); } catch (e) {} };
+  }
 
   /* ── 멜로디·반주(앱이 직접 만든 소리, 원곡 없음) ── */
   function makeTune(song) {
@@ -167,24 +221,38 @@
     /* ① 노래 */
     function drawSong(B) {
       const d = S.draft; const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-      B.innerHTML = `<div class="card"><h3>🎤 주제를 말하거나 적어요</h3>
+      const boats = [...new Set(S.mine.songs.map(s => s.boat).filter(Boolean))];
+      B.innerHTML = `<div class="card"><h3>🎤 어떤 노래를 만들까요?</h3>
+        <div style="display:grid;gap:6px"><select data-kind><option value="free">✍ 내 주제로 새로 만들기</option>
+          <optgroup label="🐟 잡은 어종별 노래">${Object.keys(SPECIES).map(k => `<option value="sp:${k}">${k} 노래</option>`).join('')}</optgroup>
+          <optgroup label="📚 바로 고르는 노래 틀">${Object.keys(PRESETS).map(k => `<option value="pre:${k}">${k}</option>`).join('')}</optgroup></select>
+        <div class="row"><span class="small">🚤 선상배 이름</span><input data-boat maxlength="20" list="pl-boats" placeholder="예: 바다호 (비우면 「우리 배」)" value="${esc(S.boat || '')}" style="flex:1;min-width:160px"><datalist id="pl-boats">${boats.map(b => `<option value="${esc(b)}">`).join('')}</datalist></div></div>
+        <div class="small" style="margin-top:4px">자유 주제는 아래에 말하거나 적어요. 어종·노래 틀은 고르기만 하면 기본 가사가 나오고, 배 이름이 가사에 들어가요.</div>
         <div class="row"><input data-topic maxlength="40" placeholder="예: 겨울 새벽 우럭 출조" value="${esc(d ? d.topic : '')}" style="flex:1;min-width:180px">${SR ? '<button type="button" data-voice>🎙 말로 넣기</button>' : ''}</div>
         ${SR ? '<div class="small">🎙 말로 넣기는 휴대폰 브라우저의 음성 인식을 써요 — 목소리가 브라우저 회사(크롬은 구글) 서버로 보내져 글자로 바뀌어요. 싫으면 글자로 적어 주세요.</div>' : ''}
         <div class="row" style="margin-top:6px">${Object.keys(MOODS).map(m => `<label class="small"><input type="radio" name="pl-mood" value="${m}" ${(d ? d.mood : '신나게') === m ? 'checked' : ''} style="width:auto"> ${m}</label>`).join(' ')}
           <button type="button" class="pri" data-make>✨ 가사·멜로디 만들기</button></div></div>
-        ${d ? `<div class="card"><h3>📝 가사 <span class="small">(고쳐 써도 돼요 — 한 줄에 12글자까지 노래해요)</span></h3>
+        ${d ? `<div class="card"><h3>📝 ${S.mine.songs.some(s => s.id === d.id) ? '✏️ 고치는 중 — ' : ''}가사 <span class="small">(고쳐 써도 돼요 — 한 줄에 12글자까지 노래해요)</span></h3>
           <input data-title maxlength="30" value="${esc(d.title)}" placeholder="노래 제목" style="margin-bottom:6px"><textarea data-lyr>${esc(d.lyrics.join('\n'))}</textarea>
           <div class="lyr" data-karaoke>${d.lyrics.map((l, li) => { let si = 0; return `<div>${[...l].map(c => /[가-힣a-zA-Z0-9]/.test(c) && si < 12 ? `<span data-s="${li}-${si++}">${esc(c)}</span>` : esc(c)).join('')}</div>`; }).join('')}</div>
           <div class="row"><button type="button" class="pri" data-play>▶ 들어 보기</button><button type="button" data-sing>🎙 반주로 부르며 녹음</button><button type="button" data-stop>■ 멈추기</button>
-          <button type="button" data-reroll>🎲 다른 멜로디</button>${d.notes ? '<button type="button" data-unhum>흥얼 멜로디 빼기</button>' : ''}<button type="button" data-keep>💾 내 노래에 저장</button></div>
-          <div class="small">${d.notes ? '🎵 흥얼거린 내 멜로디로 불러요. ' : ''}멜로디·반주는 앱이 직접 만든 소리예요. 녹음은 이 기기에만 남고 올라가지 않아요.</div><div data-recout></div></div>` : ''}
+          <button type="button" data-reroll>🎲 다른 멜로디</button>${d.notes ? `<button type="button" data-unhum>${d.ai ? 'AI' : '흥얼'} 멜로디 빼기</button>` : ''}</div>
+          <div class="row"><button type="button" class="pri" data-ai>🤖 AI가 멜로디 짓기</button><button type="button" data-voicesing>🗣 기계 목소리로 부르기</button><button type="button" data-boatin>🚤 배 이름 넣기</button></div>
+          <div class="row"><button type="button" class="pri" data-keep>💾 ${S.mine.songs.some(s => s.id === d.id) ? '고친 대로 저장' : '내 노래에 저장'}</button><button type="button" data-dup>📄 새 노래로 복사</button><button type="button" data-close>닫기</button></div>
+          <div class="small">${d.ai ? '🤖 AI(Google Magenta 공개 모델)가 지은 멜로디예요. ' : d.notes ? '🎵 흥얼거린 내 멜로디로 불러요. ' : ''}반주는 앱이 직접 만든 소리예요. 🤖 AI 멜로디는 무료 공개 모델(Google Magenta, 아파치 2.0)을 처음 한 번 받아 이 기기 안에서 계산해요(약 5MB, 내 정보는 보내지 않음). 🗣 기계 목소리는 기기의 음성 합성이라 녹음 파일에는 들어가지 않아요. 녹음은 이 기기에만 남아요.</div><div data-recout></div></div>` : ''}
         <div class="card"><h3>🎼 ${store.shared ? '모두의 노래' : '내 노래'}</h3>${allOf('songs').reverse().map(o => `<div class="item"><b>${esc(o.x.title)}</b> <span class="small">${esc(o.x.mood)} · ${esc(o.x.at)}</span><div class="small">${esc(o.x.lyrics.slice(0, 2).join(' / '))}…</div>
-          <div class="row"><button type="button" data-open="${esc(o.owner)}|${esc(o.x.id)}">▶ 열기</button>${o.owner === S.me ? `<button type="button" data-copy="song|${esc(o.x.id)}">코드 복사</button><button type="button" data-del="song|${esc(o.x.id)}">지우기</button>` : ''}</div>${social(o)}</div>`).join('') || '<div class="small">아직 노래가 없어요. 위에서 하나 만들어 봐요!</div>'}</div>`;
+          <div class="row"><button type="button" data-open="${esc(o.owner)}|${esc(o.x.id)}">${o.owner === S.me ? '✏️ 열어서 고치기' : '▶ 열기'}</button>${o.owner === S.me ? `<button type="button" data-copy="song|${esc(o.x.id)}">코드 복사</button><button type="button" data-del="song|${esc(o.x.id)}">지우기</button>` : ''}</div>${social(o)}</div>`).join('') || '<div class="small">아직 노래가 없어요. 위에서 하나 만들어 봐요!</div>'}</div>`;
       const q = s => B.querySelector(s), mood = () => (B.querySelector('input[name=pl-mood]:checked') || {}).value || '신나게';
       const v = q('[data-voice]'); if (v) v.onclick = () => { try { const r = new SR(); r.lang = 'ko-KR'; r.interimResults = false; r.maxAlternatives = 1; v.textContent = '🎙 듣는 중…';
         r.onresult = e => { q('[data-topic]').value = clip(e.results[0][0].transcript, 40); }; r.onerror = e => { S.msg = '음성 인식이 안 돼요(' + e.error + '). 글자로 적어 주세요.'; }; r.onend = () => { v.textContent = '🎙 말로 넣기'; if (S.msg) draw(); }; r.start(); stopFns.push(() => r.abort()); } catch (e) { S.msg = '음성 인식을 쓸 수 없어요.'; draw(); } };
-      q('[data-make]').onclick = () => { const topic = mask(clip(q('[data-topic]').value, 40)) || '바다 낚시', m = mood(), seed = hash(topic + m);
-        S.draft = { id: uid(), title: topic.slice(0, 20) + '의 노래', topic, mood: m, seed, lyrics: makeLyrics(topic, m, seed), notes: S.hum || null, at: today() }; stopAll(); draw(); };
+      q('[data-boat]').oninput = e => { S.boat = mask(clip(e.target.value, 20)); };
+      q('[data-make]').onclick = () => { const kind = q('[data-kind]').value, boat = mask(clip(q('[data-boat]').value, 20)), m = mood(); S.boat = boat;
+        let topic, title, lyrics;
+        if (kind.startsWith('sp:')) { const sp = kind.slice(3); topic = `${sp} 노래`; title = (boat ? boat + ' ' : '') + sp + ' 노래'; lyrics = speciesLyrics(sp, boat); }
+        else if (kind.startsWith('pre:')) { const nm = kind.slice(4); topic = nm; title = (boat ? boat + ' ' : '') + nm; lyrics = presetLyrics(nm, boat); }
+        else { topic = mask(clip(q('[data-topic]').value, 40)) || '바다 낚시'; title = topic.slice(0, 20) + '의 노래'; lyrics = makeLyrics(topic, m, hash(topic + m)); if (boat) lyrics[0] = `${boat} 타고 ${lyrics[0]}`.slice(0, 40); }
+        const seed = hash(topic + m + boat);
+        S.draft = { id: uid(), title: clip(title, 30), topic, mood: m, seed, boat, lyrics, notes: S.hum || null, at: today() }; stopAll(); draw(); };
       if (!d) return bindOpen(B);
       const sync = () => { d.title = mask(clip(q('[data-title]').value, 30)) || '이름 없는 노래'; d.lyrics = q('[data-lyr]').value.split('\n').map(l => mask(clip(l, 40))).filter(Boolean).slice(0, 12); if (!d.lyrics.length) d.lyrics = ['라라라']; };
       q('[data-lyr]').onchange = () => { sync(); draw(); };
@@ -194,7 +262,17 @@
       q('[data-play]').onclick = () => { sync(); stopAll(); const tune = makeTune(d), p = playTune(tune); if (!p) { S.msg = '이 브라우저는 소리를 낼 수 없어요.'; return draw(); } S.player = p; karaoke(p, tune); };
       q('[data-stop]').onclick = () => stopAll();
       q('[data-reroll]').onclick = () => { sync(); d.seed = (d.seed * 31 + 7) % 1e9; d.notes = null; stopAll(); draw(); };
-      const uh = q('[data-unhum]'); if (uh) uh.onclick = () => { d.notes = null; S.hum = null; draw(); };
+      const uh = q('[data-unhum]'); if (uh) uh.onclick = () => { d.notes = null; d.ai = false; S.hum = null; draw(); };
+      q('[data-ai]').onclick = async () => { sync(); stopAll(); const b = q('[data-ai]'); b.disabled = true; b.textContent = '🤖 AI가 짓는 중…(처음엔 모델 받는 데 시간이 걸려요)';
+        try { d.notes = await aiMelody(d, 1.0 + Math.random() * .3); d.ai = true; S.msg = '🤖 AI가 새 멜로디를 지었어요. ▶ 들어 보기를 눌러 보세요.'; }
+        catch (e) { S.msg = (e && e.message) || 'AI 멜로디를 만들지 못했어요.'; }
+        draw(); };
+      q('[data-voicesing]').onclick = () => { sync(); stopAll(); const tune = makeTune(d), p = playTune(tune, { noMelody: true }); if (!p) { S.msg = '이 브라우저는 소리를 낼 수 없어요.'; return draw(); }
+        const st = singVoice(tune, p); if (!st) { p.stop(); S.msg = '이 기기에는 음성 합성이 없어요.'; return draw(); } S.player = p; stopFns.push(st); karaoke(p, tune); };
+      q('[data-boatin]').onclick = () => { const ta = q('[data-lyr]'), b = S.boat || mask(clip(prompt('선상배 이름을 적어 주세요', d.boat || '') || '', 20)); if (!b) return;
+        S.boat = b; d.boat = b; const at = ta.selectionStart ?? ta.value.length; ta.value = ta.value.slice(0, at) + b + " " + ta.value.slice(ta.selectionEnd ?? at); sync(); draw(); };
+      q('[data-dup]').onclick = () => { sync(); stopAll(); S.draft = Object.assign({}, d, { id: uid(), title: clip(d.title + ' (새)', 30), at: today() }); S.msg = '새 노래로 복사했어요. 고친 뒤 저장하세요.'; draw(); };
+      q('[data-close]').onclick = () => { stopAll(); S.draft = null; draw(); };
       q('[data-keep]').onclick = () => { sync(); const x = cleanSong(d); if (!x) return; S.mine.songs = S.mine.songs.filter(s => s.id !== x.id).concat(x); save('내 노래에 저장했어요.'); };
       q('[data-sing]').onclick = async () => { sync(); stopAll(); const c = ac(); if (!c || !window.MediaRecorder || !navigator.mediaDevices) { S.msg = '이 화면에서는 녹음을 할 수 없어요. 휴대폰 앱에서 해 보세요.'; return draw(); }
         let mic; try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch (e) { S.msg = '마이크를 쓸 수 없어요(허락이 필요해요). 이어폰을 끼면 반주가 덜 섞여요.'; return draw(); }
