@@ -12,10 +12,11 @@
   /* ── ① 🎟 이번 출조 한 장 ── */
   const COST = ['배값', '주차', '미끼·채비', '기름값·통행료', '식사·간식', '그 밖'];
   const READY = ['구명조끼', '신분증', '물·간식', '멀미약(출항 30분~1시간 전)', '겉옷·장갑', '바늘 빼는 집게', '쓰레기봉투', '휴대폰 충전·방수', '가족에게 배·항구·귀항 시각 알리기', '날씨·특보 다시 확인'];
+  const TIDY = ['낚싯줄·바늘 조각 주움', '미끼 봉지 챙김', '캔·컵·페트병 챙김'];
   const won = n => n.toLocaleString('ko-KR') + '원';
   function trip() {
     const el = $('tripSheet'); if (!el) return;
-    const raw = get('m.trip', {}), T = { date: typeof raw.date === 'string' ? raw.date : '', place: typeof raw.place === 'string' ? raw.place : '', cost: Object.assign({}, raw.cost), ok: Object.assign({}, raw.ok) };
+    const raw = get('m.trip', {}), T = { date: typeof raw.date === 'string' ? raw.date : '', place: typeof raw.place === 'string' ? raw.place : '', cost: Object.assign({}, raw.cost), ok: Object.assign({}, raw.ok), tidy: Object.assign({}, raw.tidy), stamped: raw.stamped === true };
     const total = () => COST.reduce((s, _, i) => s + Math.max(0, Math.round(+T.cost[i] || 0)), 0);
     el.innerHTML = `<div class="form" style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
         <label>출조 날짜<input type="date" data-date></label><label>항구·배 이름<input type="text" maxlength="30" data-place placeholder="예: 오천항"></label>
@@ -23,19 +24,34 @@
       <div style="font-size:18px;font-weight:800">합계 <span data-total></span></div>
       <div class="small"><b>준비물</b> <span data-left></span></div>
       <div class="chips">${READY.map((r, i) => `<button type="button" class="chip" data-ready="${i}" aria-pressed="${!!T.ok[i]}">${r}</button>`).join('')}</div>
+      <div class="small" style="margin-top:4px"><b>🗑️ 귀항 전 내 자리 정리</b> <span data-cleft></span></div>
+      <div class="chips">${TIDY.map((r, i) => `<button type="button" class="chip" data-tidy="${i}" aria-pressed="${!!T.tidy[i]}">${r}</button>`).join('')}</div>
+      <div data-stamp></div>
       <button type="button" class="btn" data-new>↻ 새 출조로 비우기</button>
       <div class="small muted">내가 적어 두는 표예요. 결제·예약 기능은 없고, 이 기기에만 저장돼요.</div>`;
     const q = s => el.querySelector(s);
     q('[data-date]').value = T.date; q('[data-place]').value = T.place;
     el.querySelectorAll('[data-cost]').forEach(b => { b.value = T.cost[b.dataset.cost] || ''; });
     const sum = () => { q('[data-total]').textContent = won(total()); const n = READY.filter((_, i) => T.ok[i]).length; q('[data-left]').textContent = n === READY.length ? '· 다 챙겼어요 ✅' : `· ${READY.length - n}개 남음`; };
-    const save = () => { set('m.trip', T); sum(); };
+    const tidyUi = () => {
+      const n = TIDY.filter((_, i) => T.tidy[i]).length, all = n === TIDY.length;
+      q('[data-cleft]').textContent = all ? '· 다 챙겼어요 ✅' : `· ${TIDY.length - n}개 남음`;
+      q('[data-stamp]').innerHTML = T.stamped ? '<div class="small">🧹 깨끗한 바다 도장에 1봉지를 찍었어요. 고마워요!</div>'
+        : all ? '<button type="button" class="btn pri" data-stampgo>🧹 깨끗한 바다 도장 찍기 (1봉지)</button>' : '';
+      const g = q('[data-stampgo]'); if (g) g.onclick = () => {
+        const log = get('places.clean.v1', []), list = Array.isArray(log) ? log : [];
+        list.push({ id: 'c' + Date.now().toString(36), d: day(), region: (T.place || '내 출조').slice(0, 30), bags: 1, kinds: ['낚싯줄·바늘', '미끼 봉지', '페트병·캔'], ph: false });
+        if (set('places.clean.v1', list.slice(-300))) { T.stamped = true; set('m.trip', T); try { navigator.vibrate && navigator.vibrate(40); } catch (e) {} }
+        tidyUi(); };
+    };
+    const save = () => { set('m.trip', T); sum(); tidyUi(); };
     q('[data-date]').onchange = e => { T.date = e.target.value; save(); };
     q('[data-place]').oninput = e => { T.place = e.target.value.slice(0, 30); save(); };
     el.querySelectorAll('[data-cost]').forEach(b => b.oninput = () => { T.cost[b.dataset.cost] = Math.min(9999999, Math.max(0, Math.round(+b.value || 0))); save(); });
     el.querySelectorAll('[data-ready]').forEach(b => b.onclick = () => { T.ok[b.dataset.ready] = !T.ok[b.dataset.ready]; b.setAttribute('aria-pressed', !!T.ok[b.dataset.ready]); save(); });
+    el.querySelectorAll('[data-tidy]').forEach(b => b.onclick = () => { T.tidy[b.dataset.tidy] = !T.tidy[b.dataset.tidy]; b.setAttribute('aria-pressed', !!T.tidy[b.dataset.tidy]); save(); });
     q('[data-new]').onclick = () => { if (confirm('적어 둔 비용과 체크를 비울까요?')) { localStorage.removeItem('m.trip'); trip(); } };
-    sum();
+    sum(); tidyUi();
   }
 
   /* ── ② 🔓 내 기록 내보내기·다시 넣기 ── */

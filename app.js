@@ -4,7 +4,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const VERSION = '11.5-mobile';
+const VERSION = '11.6-mobile';
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
              set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
@@ -90,8 +90,50 @@ function showDetail(x) {
     ${earlyBack(x) ? `<div class="small" style="color:var(--warn)"><b>⏰ 점심 전 귀항 가능성(예보)</b> ${esc(earlyTxt(earlyBack(x)))}. 선장님·해경 판단을 따르세요.</div>` : ''}
     ${swellHint(x) ? `<div class="small" style="color:var(--warn)"><b>🌊 너울 의심</b> ${esc(swellTxt(swellHint(x)))}.</div>` : ''}
     <div class="hours">${hrs.map(h => `<div class="${(h.wind ?? 99) <= 5 && (h.wave ?? 9) < 1 ? 'good' : ''}"><b>${h.hr}시</b><br>${(h.wind ?? 0).toFixed(0)}m/s<br>${h.wave != null ? h.wave.toFixed(1) + 'm' : '—'}</div>`).join('')}</div>
-    <div class="small muted">초록 칸 = 풍속 5m/s 이하·파고 1m 미만. 출항 여부는 선장·해경 통제를 따르세요.</div>${detailExtra(x)}`;
+    <div class="small muted">초록 칸 = 풍속 5m/s 이하·파고 1m 미만. 출항 여부는 선장·해경 통제를 따르세요.</div><div id="w14"></div>${detailExtra(x)}`;
   d.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  wind14(x.r);
+}
+
+// 🌬 14일 바람·물결 막대(허락 2026-12-17 「1·2번 허락」) — Open-Meteo(키 없음), 3시간마다 가장 센 값. 8일째부터는 잘 틀려 흐리게
+const W14 = {};
+async function wind14(r) {
+  const el = $('w14'); if (!el) return;
+  el.innerHTML = '<h2 style="margin-top:6px">🌬 14일 바람·물결</h2><div class="small muted">받는 중…</div>';
+  const key = r.name, c = W14[key];
+  let data = c && Date.now() - c.at < 3600e3 ? c : null;
+  if (!data) {
+    try {
+      const p = seaPoint(r), ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 10000);
+      const [w, m] = await Promise.all([
+        fetch(`https://api.open-meteo.com/v1/forecast?latitude=${r.lat.toFixed(3)}&longitude=${r.lon.toFixed(3)}&hourly=wind_speed_10m&wind_speed_unit=ms&timezone=Asia%2FSeoul&forecast_days=14`, { signal: ctl.signal }).then(x => x.json()),
+        fetch(`https://marine-api.open-meteo.com/v1/marine?latitude=${p[0].toFixed(3)}&longitude=${p[1].toFixed(3)}&hourly=wave_height&timezone=Asia%2FSeoul&forecast_days=14`, { signal: ctl.signal }).then(x => x.json()).catch(() => ({}))]);
+      clearTimeout(to);
+      const T = (w.hourly || {}).time || [], WS = (w.hourly || {}).wind_speed_10m || [], WV = ((m.hourly || {}).wave_height) || [];
+      const slots = [];
+      for (let k = 0; k + 2 < T.length; k += 3) {
+        const mx = a => { const v = a.slice(k, k + 3).filter(n => typeof n === 'number'); return v.length ? Math.max(...v) : null; };
+        slots.push({ day: T[k].slice(0, 10), hr: +T[k].slice(11, 13), wind: mx(WS), wave: mx(WV) });
+      }
+      if (!slots.length) throw new Error('예보 없음');
+      data = W14[key] = { at: Date.now(), slots };
+    } catch (e) { if ($('w14') === el) el.innerHTML = '<h2 style="margin-top:6px">🌬 14일 바람·물결</h2><div class="small muted">예보를 받지 못했어요. 인터넷 연결을 확인하세요.</div>'; return; }
+  }
+  if (!el.isConnected) return;
+  const days = [...new Set(data.slots.map(s => s.day))].slice(0, 14);
+  const col = (v, warn, bad) => v == null ? 'var(--line)' : v > bad ? '#E8553D' : v > warn ? '#E8B04A' : 'var(--sea)';
+  const bar = (v, max, warn, bad, unit, s) => `<i title="${s.day.slice(5)} ${s.hr}시 ${v == null ? '—' : v.toFixed(1) + unit}" style="display:block;flex:1;min-width:2px;height:${v == null ? 2 : Math.max(3, Math.min(100, v / max * 100))}%;background:${col(v, warn, bad)};border-radius:2px 2px 0 0"></i>`;
+  const row = (k, max, warn, bad, unit) => `<div style="display:flex;gap:3px;height:56px;align-items:end;background:var(--chart);border-radius:8px;padding:4px">${days.map((d, i) =>
+    `<div style="flex:1;display:flex;gap:1px;align-items:end;height:100%;${i >= 7 ? 'opacity:.5' : ''}">${data.slots.filter(s => s.day === d).map(s => bar(s[k], max, warn, bad, unit, s)).join('')}</div>`).join('')}</div>`;
+  const dow = d => '일월화수목금토'[new Date(d + 'T12:00:00').getDay()];
+  const worst = days.map(d => { const s = data.slots.filter(x => x.day === d); return { d, w: Math.max(0, ...s.map(x => x.wind ?? 0)), v: Math.max(0, ...s.map(x => x.wave ?? 0)) }; });
+  const calm = worst.slice(0, 7).filter(o => o.w <= 7 && o.v <= 1.5).map(o => `${+o.d.slice(5, 7)}/${+o.d.slice(8)}(${dow(o.d)})`);
+  el.innerHTML = `<h2 style="margin-top:6px">🌬 14일 바람·물결 <small>3시간마다 가장 센 값</small></h2>
+    <div class="small">바람(m/s, 15까지)</div>${row('wind', 15, 5, 7, 'm/s')}
+    <div class="small" style="margin-top:4px">물결 높이(m, 3까지)</div>${row('wave', 3, 1, 1.5, 'm')}
+    <div style="display:flex;gap:3px;font-size:10px;margin-top:2px">${days.map((d, i) => `<span style="flex:1;text-align:center;${i >= 7 ? 'opacity:.5' : ''}">${+d.slice(8)}<br>${dow(d)}</span>`).join('')}</div>
+    <div class="small">빨강 = 바람 7m/s 넘음 · 물결 1.5m 넘음, 노랑 = 바람 5m/s · 물결 1m 넘음.${calm.length ? ` 앞으로 7일 중 잔잔해 보이는 날: <b>${calm.join(' · ')}</b>` : ' 앞으로 7일은 바람·물결이 센 날이 많아요.'}</div>
+    <div class="small muted">흐린 칸(8일째부터)은 잘 틀려요 — 참고만 하고, 출조 전날·당일 예보와 선장·해경 판단을 따르세요. 자료: Open-Meteo</div>`;
 }
 async function refresh() {
   const list = REGIONS.filter(r => watched.includes(r.name));
