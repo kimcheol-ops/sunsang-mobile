@@ -158,6 +158,12 @@
       ['angler', '바로: 넣고 나면 뚜껑은 꼭 닫기. 열어 두면 얼음이 금방 녹아. 얼음이 줄면 미리 채워 두고.'],
       ['clean', '물결이: 집에 가면 바로 손질하고, 아이스박스는 깨끗이 씻어 말리기! 가족 나들이 약속 넷째!']],
       '잡은 물고기는 바로 얼음 든 아이스박스에 넣고 뚜껑을 닫아요. 얼음이 줄면 미리 채워요.', 'cool', '🧊 신선하게 아이스박스', '20초 동안 잡힌 물고기를 아이스박스에 넣어요(1). 넣은 뒤엔 뚜껑을 닫고(3), 얼음이 줄면 채워요(2). 갑판에 오래 둔 물고기는 상해요!'],
+    ['온 자리보다 깨끗하게', [
+      ['clean', '새봄: 낚시 끝! 이제 집에 가자. 어, 바닥에 끊어진 낚싯줄이 있네?'],
+      ['mermaid', '물결이: 버린 낚싯줄과 바늘은 새나 물고기 몸에 감기고 걸려. 작은 조각도 꼭 주워 가 줘.'],
+      ['angler', '바로: 미끼 봉지·컵·캔은 가져온 봉투에 담아 집으로! 게나 조개 같은 바다 친구는 그 자리에 그대로 두고.'],
+      ['release', '물결이: 온 자리보다 깨끗하게! 가족 나들이 약속 다섯째 — 시즌 5 「가족 바다 나들이」 끝!']],
+      '쓰레기는 봉투에 담아 가져가요. 낚싯줄·바늘 조각까지, 바다 친구는 그대로 두고.', 'litter', '🗑️ 내 자리 깨끗하게', '40번의 박자(20초) 동안 칸에 나타나는 쓰레기만 눌러 봉투에 담아요(1~6 키). 게·불가사리·조개는 누르지 말아요.'],
   ];
   // 시즌 표: [시즌 이름, 시작 화(0부터), 끝(미포함), 배지 그림, 배지 이름, 완주 문구]
   const SEASONS = [
@@ -1010,7 +1016,42 @@
     const iv = setInterval(tick, TICK);
     return () => { on = false; clearInterval(iv); removeEventListener('keydown', kd); };
   }
-  const GAMES = { cool: gCool, warm: gWarm, vest: gVest, seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
+  /* 25) 내 자리 쓰레기 되가져가기 (시즌 5 · 25화) — 칸 6개에 나타나는 쓰레기만 봉투에, 바다 친구는 그대로 두기 */
+  function gLitter(el, done) {
+    const TICK = 500, END = 40;
+    const TRASH = [['🧵', '끊어진 낚싯줄'], ['🛍️', '미끼 봉지'], ['🥤', '음료 컵'], ['🪝', '버린 바늘'], ['🥫', '빈 캔'], ['🚬', '꽁초']];
+    const PAL = [['🦀', '게'], ['⭐', '불가사리'], ['🐚', '조개']];
+    let on = true, t = 0, cells = [null, null, null, null, null, null], got = 0, miss = 0, oops = 0, msg = '내 자리에 생긴 쓰레기만 봉투에 담아요! (1~6 키)';
+    el.innerHTML = `<div class="hud" data-hud></div><div class="sbox" style="background:#0E2236;text-align:center">
+      <div data-grid style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:300px;margin:6px auto"></div>
+      <div style="font-size:30px">🗑️<span data-bag style="font-size:18px"></span></div><div style="font-weight:800;min-height:40px" data-say></div></div>`;
+    const grid = el.querySelector('[data-grid]');
+    const draw = () => {
+      el.querySelector('[data-hud]').innerHTML = `<span>⏱ ${Math.max(0, Math.ceil((END - t) / 2))}초</span><span>🗑️ ${got}</span><span>🌊 놓침 ${miss}</span><span>🦀 ${oops}</span>`;
+      grid.innerHTML = cells.map((c, i) => `<button type="button" data-cell="${i}" style="height:64px;font-size:34px;border-radius:12px;background:#1B3550;border:1px solid #2D5070;color:#fff">${c ? c.e : ''}<small style="display:block;font-size:10px;opacity:.6">${i + 1}</small></button>`).join('');
+      grid.querySelectorAll('[data-cell]').forEach(b => b.onclick = () => pick(+b.dataset.cell));
+      el.querySelector('[data-bag]').textContent = ' × ' + got;
+      el.querySelector('[data-say]').textContent = msg; };
+    function pick(i) { if (!on) return; const c = cells[i]; if (!c) return;
+      if (c.trash) { got++; good(); msg = `${c.n} 담기 완료!`; }
+      else { oops++; bad(); msg = `${c.n}는 바다 친구예요. 그대로 두어요!`; }
+      cells[i] = null; draw(); }
+    function tick() { if (!on) return; t++;
+      cells = cells.map(c => { if (!c) return c; c.age++;
+        if (c.age >= 6) { if (c.trash) { miss++; bad(); msg = `${c.n}가 바다로 쓸려 갔어요… 🌊`; } return null; } return c; });
+      if (t % 2 === 1 || t > 20) { const free = cells.map((c, i) => c ? -1 : i).filter(i => i >= 0);
+        if (free.length) { const i = free[Math.floor(Math.random() * free.length)], isT = Math.random() < 0.7, src = isT ? TRASH : PAL, x = src[Math.floor(Math.random() * src.length)];
+          cells[i] = { e: x[0], n: x[1], trash: isT, age: 0 }; } }
+      draw();
+      if (t >= END) { on = false; clearInterval(iv);
+        const s = got >= 14 && miss <= 1 && oops === 0 ? 3 : got >= 10 && miss <= 3 && oops <= 1 ? 2 : got >= 6 && miss <= 6 ? 1 : 0;
+        done(s, s ? `쓰레기 ${got}개를 챙겼어요(놓침 ${miss}, 바다 친구 실수 ${oops}). 온 자리보다 깨끗하게!` : `담은 쓰레기 ${got} · 놓침 ${miss} — 쓸려 가기 전에 빨리 담아 봐요. 다시 도전!`); } }
+    const kd = e => { const n = +e.key; if (n >= 1 && n <= 6) { e.preventDefault(); pick(n - 1); } };
+    addEventListener('keydown', kd); draw();
+    const iv = setInterval(tick, TICK);
+    return () => { on = false; clearInterval(iv); removeEventListener('keydown', kd); };
+  }
+  const GAMES = { litter: gLitter, cool: gCool, warm: gWarm, vest: gVest, seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
 
   /* ---------- 화면 ---------- */
   function view(el, opts) {
