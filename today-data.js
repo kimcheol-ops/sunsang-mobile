@@ -4,16 +4,19 @@
  */
 window.TODAY_DATA = {
   date: '2026-12-18',
-  collectedAt: '2026-12-18 07:20',
+  collectedAt: '2026-12-18 20:16',
   scoreDay: '2026-12-18',
   // 출조 지수(PC 2026-12-18 04:01 수집 · 기상청 단기예보, 모바일과 같은 공식). 고성·통영·하동·사천 100, 서귀포 99, 거제·남해 97 / 군산 55·강릉 56·속초 61·울릉 62는 바람 8~9.5m/s로 「주의」
   scores: {  },
 
   // 조과: 오늘 올라온 것이 없으면 이번 주(7일)를 보여 줍니다. source: 휴대폰 수첩 / 선장 등록 / 조황 수첩 / 사용자 직접
   // 공개 조황 요약(⑤-2): 공개 글에서 어디·어종·마릿수·봉돌만 요약 + 출처 링크. 못 찾으면 비워 둠(지어내지 않음)
-  reportsAt: '2026-12-18 07:15 — 더피싱 선상 조황 게시판 12/16~12/18 글 25개 제목 확인, 마릿수가 적힌 글 1개(오천항 쭈꾸미, 이미 반영)',
-  reportStat: { checked: 25, withCount: 1 },   // 열어 본 글 수 · 마릿수가 적힌 글 수
+  reportsAt: '2026-12-18 20:16 — 더피싱 선상 조황 게시판 12/16~12/18 글 34개 확인(저녁에 오늘 올라온 글 9개 더 봄), 마릿수가 적힌 글 4개',
+  reportStat: { checked: 34, withCount: 4 },   // 열어 본 글 수 · 마릿수가 적힌 글 수
   reports: [
+    { day: '2026-12-18', region: '인천', port: '연안부두', sp: '우럭', count: '많이 잡은 분 19마리·15마리(업체 글)', sinker: '', url: 'https://thefishing.kr/gallery/ship.php?list=1&page=1&wr_uid=2047697' },
+    { day: '2026-12-18', region: '당진', port: '한진포구', sp: '우럭', count: '개인 출조 10수 이상(업체 글)', sinker: '', url: 'https://thefishing.kr/gallery/ship.php?list=1&page=1&wr_uid=2047690' },
+    { day: '2026-12-18', region: '사천', port: '삼천포항', sp: '돌문어', count: '가장 많이 잡은 분 1kg급 5마리(업체 글)', sinker: '', url: 'https://thefishing.kr/gallery/ship.php?list=1&page=1&wr_uid=2047701' },
     { day: '2026-12-17', region: '보령', port: '오천항', sp: '쭈꾸미', count: '세 자리 수 넘게(업체 글 제목)', sinker: '', url: 'https://thefishing.kr/gallery/ship.php?list=1&page=1&wr_uid=2047632' },
     { day: '2026-12-16', region: '고흥', port: '나로도항', sp: '참돔(타이라바)', count: '200수 넘게(업체 글 제목)', sinker: '', url: 'https://thefishing.kr/gallery/ship.php?list=1&page=1&wr_uid=2047588' },
     { day: '2026-12-14', region: '고흥', port: '외나로도', sp: '참돔(타이라바)', count: '200수 넘게(업체 글 제목)', sinker: '', url: 'https://thefishing.kr/gallery/ship.php?list=1&page=1&wr_uid=2047440' },

@@ -8,6 +8,9 @@ window.LAW_DATA = {
   at: '2026-12-18',
   note: '참고용입니다. 법안은 국회 심사 중에 바뀌거나 폐기될 수 있으니 원문으로 확인하세요.',
   items: [
+    { law: '어촌·어항법', title: '어항구역에서 수산동식물 포획·채취 원칙적 금지, 방파제 등 출입통제 근거 신설(법률 제21571호)', stage: '시행 예정', date: '2026-04-21', effective: '2027-04-22',
+      summary: '방파제·항구 낚시와 관련 있어요. 어항구역에서 수산동식물을 잡거나, 출입통제된 곳(방파제 등)에 들어가면 과태료 대상이 돼요(제45조 제9호·제46조의2). 해양수산부는 12월 10일 「낚시를 일률적으로 금지하는 것은 아니며, 안전 등 조건을 갖추면 낚시 공간을 조성할 수 있다」고 설명했어요. 항구마다 달라질 수 있으니 시·군·구에 확인하세요.',
+      src: [{ name: '국가법령정보센터 개정문', url: 'https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=285483&viewCls=lsRvsDocInfoR' }, { name: '연합뉴스 2026-12-10', url: 'https://www.koreancenter.or.kr/news/articleView.html?idxno=1452546' }], final: true },
     { law: '낚시 관리 및 육성법', title: '낚시어선 승선자명부를 정보시스템으로 제출하도록 하는 개정안(문금주 의원 등 15인)', stage: '위원회 심사', date: '2026-11-26',
       summary: '출항신고서와 승선자명부를 정보시스템으로 내도록 하고, 시스템·통신망 장애 때는 다른 방법도 허용하는 내용이라고 보도됐어요. 2026년 8월 기준 명부의 87.1%가 문자메시지로 제출됐다고 해요.',
       src: [{ name: '열려라국회 법안 상세', url: 'https://watch.peoplepower21.org/BillDetail/2223273' }, { name: '뉴데일리 2026-11-27', url: 'https://gj.newdaily.co.kr/site/data/html/2026/11/27/2026112750239.html' }], final: false },
