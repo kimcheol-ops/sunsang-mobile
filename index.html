@@ -51,6 +51,7 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip { border: 1px solid var(--line); background: var(--chart); color: var(--fg); border-radius: 999px; padding: 7px 12px; font: 600 13.5px inherit; cursor: pointer; }
   .chip[aria-pressed="true"] { background: var(--sea); color: #06222A; border-color: var(--sea); }
+  #yearEnd button:disabled { opacity: .45; cursor: default; }
   #map { height: 52vh; min-height: 300px; border-radius: 14px; }
   .darkTiles { filter: invert(1) hue-rotate(180deg) brightness(.8) contrast(.9) saturate(.6); }
   .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--fg); }
@@ -201,6 +202,7 @@
       <div class="small muted" id="lgMsg"></div></section>
     <section class="card"><h2>🎟 이번 출조 한 장 <small>비용·준비물 · 이 기기에만</small></h2><div id="tripSheet" style="display:grid;gap:10px"></div></section>
     <section class="card"><h2>📊 내 낚시 통계</h2><div id="logStats"></div></section>
+    <section class="card" id="yearCard"><h2>📆 내 낚시 한 해 결산 <small>그림 한 장 · 이 기기에만</small></h2><div id="yearEnd" style="display:grid;gap:10px"></div></section>
     <section class="card"><h2>최근 기록 <small>최근 50건</small></h2><div class="rgrid" id="logList"></div>
       <button class="btn" id="lgCsv">⬇ CSV로 내보내기(엑셀)</button></section>
     <section class="card"><h2>📏 금지체장 · 금어기 표</h2><div class="chips" id="lgLegalAll"></div>
@@ -260,6 +262,7 @@
 <script src="fun.js"></script>
 <script src="app.js"></script>
 <script src="mine.js"></script>
+<script src="yearend.js"></script>
 <script src="stats.js"></script>
 </body>
 </html>

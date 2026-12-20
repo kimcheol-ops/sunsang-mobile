@@ -4,7 +4,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const VERSION = '12.5-mobile';
+const VERSION = '12.6-mobile';
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
              set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
@@ -646,7 +646,7 @@ async function saveLog() {
   $('lgMsg').textContent = `저장했습니다 · ${pos ? `📍${pos.lat.toFixed(4)},${pos.lon.toFixed(4)}(${pos.src}) · ` : ''}${e.mul || ''} · ${e.sol}${e.wx ? ` · 풍속 ${e.wx.wind.toFixed(0)}m/s 파고 ${e.wx.wave != null ? e.wx.wave.toFixed(1) : '—'}m` : ' · (그 시각 예보 없음)'}`;
 }
 function renderLog() {
-  logForm(); renderMission();
+  logForm(); renderMission(); if (window.YearEnd) window.YearEnd.render();
   const L_ = logs().slice().sort((a, b) => b.at.localeCompare(a.at)), st = K.logStats(L_);
   const bars = (arr, unit = '마리') => arr.slice(0, 6).map(o => `<div class="rrow" style="cursor:default;padding:6px 10px"><div><b>${esc(o.k)}</b></div><span class="small">${o.max ? `최대 ${o.max}cm` : ''}</span><span class="pill">${o.n}${unit}</span></div>`).join('') || '<div class="small muted">기록이 쌓이면 보입니다</div>';
   $('logStats').innerHTML = `<div class="small">총 <b>${st.total}</b>마리 · 출조 <b>${st.trips}</b>일${st.best ? ` · 최대어 <b>${esc(st.best.sp)} ${st.best.len}cm</b> (${st.best.at.slice(0, 10)})` : ''}</div>
