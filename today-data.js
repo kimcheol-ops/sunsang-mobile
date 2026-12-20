@@ -3,17 +3,18 @@
  *       확인되지 않은 항목은 sample:true 로 표시하고 화면에 '예시'로 보입니다.
  */
 window.TODAY_DATA = {
-  date: '2026-12-18',
-  collectedAt: '2026-12-18 20:16',
-  scoreDay: '2026-12-18',
-  // 출조 지수(PC 2026-12-18 04:01 수집 · 기상청 단기예보, 모바일과 같은 공식). 고성·통영·하동·사천 100, 서귀포 99, 거제·남해 97 / 군산 55·강릉 56·속초 61·울릉 62는 바람 8~9.5m/s로 「주의」
+  date: '2026-12-20',
+  collectedAt: '2026-12-20 10:43',
+  scoreDay: '2026-12-20',
+  // 출조 지수(PC 2026-12-20 10:43 수집 · 기상청 단기예보, 모바일과 같은 공식 · 오늘 남은 시간 기준). 인천·강화 100, 하동 99, 당진·홍성 96 / 추자도 34·동해 38·기장 38·울릉 39·강릉 45는 물결 1.5~2m 또는 바람 12m/s로 「주의」
   scores: {  },
 
   // 조과: 오늘 올라온 것이 없으면 이번 주(7일)를 보여 줍니다. source: 휴대폰 수첩 / 선장 등록 / 조황 수첩 / 사용자 직접
   // 공개 조황 요약(⑤-2): 공개 글에서 어디·어종·마릿수·봉돌만 요약 + 출처 링크. 못 찾으면 비워 둠(지어내지 않음)
-  reportsAt: '2026-12-18 20:16 — 더피싱 선상 조황 게시판 12/16~12/18 글 34개 확인(저녁에 오늘 올라온 글 9개 더 봄), 마릿수가 적힌 글 4개',
-  reportStat: { checked: 34, withCount: 4 },   // 열어 본 글 수 · 마릿수가 적힌 글 수
+  reportsAt: '2026-12-20 10:43 — 더피싱 선상 조황·바낙 점주조황 12/18~12/20 글 제목을 보고 17개를 열어 확인, 마릿수가 적힌 글 2개',
+  reportStat: { checked: 17, withCount: 2 },   // 열어 본 글 수 · 마릿수가 적힌 글 수
   reports: [
+    { day: '2026-12-19', region: '창원', port: '진해', sp: '감성돔(흘림)', count: '합계 32마리, 큰 것 50cm(업체 글 제목)', sinker: '', url: 'https://banak.co.kr/board/view.jsp?bo=sunjang&wr_id=24157' },
     { day: '2026-12-18', region: '인천', port: '연안부두', sp: '우럭', count: '많이 잡은 분 19마리·15마리(업체 글)', sinker: '', url: 'https://thefishing.kr/gallery/ship.php?list=1&page=1&wr_uid=2047697' },
     { day: '2026-12-18', region: '당진', port: '한진포구', sp: '우럭', count: '개인 출조 10수 이상(업체 글)', sinker: '', url: 'https://thefishing.kr/gallery/ship.php?list=1&page=1&wr_uid=2047690' },
     { day: '2026-12-18', region: '사천', port: '삼천포항', sp: '돌문어', count: '가장 많이 잡은 분 1kg급 5마리(업체 글)', sinker: '', url: 'https://thefishing.kr/gallery/ship.php?list=1&page=1&wr_uid=2047701' },
@@ -21,14 +22,14 @@ window.TODAY_DATA = {
     { day: '2026-12-16', region: '고흥', port: '나로도항', sp: '참돔(타이라바)', count: '200수 넘게(업체 글 제목)', sinker: '', url: 'https://thefishing.kr/gallery/ship.php?list=1&page=1&wr_uid=2047588' },
     { day: '2026-12-14', region: '고흥', port: '외나로도', sp: '참돔(타이라바)', count: '200수 넘게(업체 글 제목)', sinker: '', url: 'https://thefishing.kr/gallery/ship.php?list=1&page=1&wr_uid=2047440' },
     { day: '2026-12-14', region: '서산', port: '삼길포', sp: '우럭·농어', count: '합계 150마리, 농어 8마리(업체 글 제목)', sinker: '', url: 'https://thefishing.kr/gallery/ship.php?list=1&page=1&wr_uid=2047444' },
-    { day: '2026-12-13', region: '보령', port: '오천항', sp: '쭈꾸미', count: '80수 이상(업체 글 제목)', sinker: '', url: 'https://thefishing.kr/gallery/ship.php?list=1&page=1&wr_uid=2047422' },
   ],
   // 조황 글 목록(링크만 — 내용 복사 안 함). 마릿수는 글을 열어 확인
   reportLinks: [
+    { title: '뉴스1 12/19 — 강원 동해안 어획 동향(12/9~15, 어선 어획량): 방어 192톤(전주보다 93% 늘어남)·양미리 67톤(58% 늘어남), 대구 26톤(43% 줄어듦), 수온 11.6~16.3도. 선상낚시 마릿수는 아니에요', url: 'https://m.news.nate.com/view/20261219n02063', region: '동해' },
     { title: '세계일보 12/4 — 제철 방어·대구 낚시(고성 공현진·강릉 주문진·삼척 임원 대구, 포항 양포 방어·삼치 출항 시간·요금, 마릿수 없음)', url: 'https://www.segye.com/newsView/20261204505688', region: '동해' },
-    { title: '더피싱 선상 조황 게시판 — 12/16~18 대천항·방포항 먼바다 우럭 라이트지깅, 전곡항 라이트지깅, 마검포·무창포 낙지, 외나로도 참돔 타이라바·돌돔, 열기 출조 글(마릿수 없는 글이 대부분)', url: 'https://thefishing.kr/gallery/ship.php', region: '서해' },
+    { title: '더피싱 선상 조황 게시판 — 12/19 격포 우럭(4짜 전후까지, 마릿수 없음)·삼천포 돌문어(500~800g 정도)·여수 갈치·전곡항 라이트지깅·오천항 올해 마지막 쭈꾸미, 인천은 송년 낚시대회·행사 글이 많아요(마릿수 없는 글이 대부분)', url: 'https://thefishing.kr/gallery/ship.php', region: '서해' },
     { title: '조황센터 — 물때와 조황 검색', url: 'https://us-in.io/fishing-result', region: '전국' },
-    { title: '바낙 점주조황 — 12/15~17 통영 내만권 감성돔, 사천(삼천포) 주꾸미·돌문어, 여수 백도 갈치 출조 안내 글(마릿수 없음)', url: 'https://banak.co.kr/board/board.jsp', region: '남해' },
+    { title: '바낙 점주조황 — 12/18~20 사천(삼천포) 주꾸미·돌문어·감성돔, 여수 백도 갈치, 창원 감성돔 글(마릿수 없는 글이 대부분)', url: 'https://banak.co.kr/board/board.jsp', region: '남해' },
   ],
 
   catches: [
@@ -43,22 +44,23 @@ window.TODAY_DATA = {
 
   // 🛒 낚시 신제품·이벤트 (제조사·수입사 공식 페이지에서 확인된 것만, 링크·한 줄 요약만 — 광고비 받지 않음)
   //   { kind: '신제품'|'이벤트'|'기획전', title, who, when, note, url, checked: 'YYYY-MM-DD' }
-  gearAt: '2026-12-18 검색 — 새로 확인된 신제품·이벤트 없음(다이와 26 토너먼트 점검 후 출하 12/18 예정 공지 그대로)',
+  gearAt: '2026-12-20 검색 — 다이와 공식 목록에 2027년 1월 신제품이 올라왔어요',
   gear: [
-    { kind: '이벤트', title: '『26 토너먼트』 ISO 릴 4개 모델 회수·무상 점검 안내', who: '한국다이와', when: '2026-11-24 공지 · 점검 후 출하 12/18 예정', note: '11월 발매 제품 중 4개 모델, 예방 차원의 무상 점검(공지: 실제 낚시에는 영향 없음). 갖고 계시면 공지에서 모델 확인 후 고객센터로.', url: 'https://www.daiwa.com/kr/news/2026/20261124', checked: '2026-12-14' },
+    { kind: '신제품', title: '2027년 1월 신제품 목록 — 리오마스터 참돔 EX·코마세 마다이 X·쿄쿠에이 토라후구 EX·모어댄 스위치 히터 슬림 등', who: '다이와 코리아', when: '2027-01', note: '공식 신제품 목록의 2027년 1월 칸에서 확인했어요. 국내 판매일·가격은 판매점에 확인하세요.', url: 'https://www.daiwa.com/kr/product/newproductlist', checked: '2026-12-20' },
+    { kind: '이벤트', title: '『26 토너먼트』 ISO 릴 4개 모델 회수·무상 점검 안내', who: '한국다이와', when: '2026-11-24 공지 · 점검 후 출하 12/18 예정(바뀐 공지 없음)', note: '11월 발매 제품 중 4개 모델, 예방 차원의 무상 점검(공지: 실제 낚시에는 영향 없음). 갖고 계시면 공지에서 모델 확인 후 고객센터로.', url: 'https://www.daiwa.com/kr/news/2026/20261124', checked: '2026-12-20' },
     { kind: '신제품', title: '텐카라 X LT 33 — 2026년 12월 발매 계류(민물) 낚싯대', who: '다이와 코리아', when: '2026-12', note: '공식 제품 페이지에 12월 발매로 표기(길이 3.33m, 일본 희망소비자가 표기). 바다낚시용은 아니에요.', url: 'https://www.daiwa.com/kr/product/3c3sj6k', checked: '2026-12-14' },
-    { kind: '신제품', title: '2026년 12월 신제품 — 스티즈 BF TW 파워튠·질리언 SV TW 100(베이트 릴), 엑스퍼트 제로 TT 커스텀(계류 로드) 등', who: '다이와 코리아', when: '2026-12', note: '공식 신제품 목록(일본 희망소비자가 표기). 12월은 배스·계류 제품이 많아요.', url: 'https://www.daiwa.com/kr/product/newproductlist', checked: '2026-12-07' },
+    { kind: '신제품', title: '2026년 12월 신제품 — 스티즈 BF TW 파워튠·질리언 SV TW 100(베이트 릴), 엑스퍼트 제로 TT 커스텀(계류 로드) 등', who: '다이와 코리아', when: '2026-12', note: '공식 신제품 목록(일본 희망소비자가 표기). 12월은 배스·계류 제품이 많아요.', url: 'https://www.daiwa.com/kr/product/newproductlist', checked: '2026-12-20' },
     { kind: '신제품', title: '2026 가을·겨울 신제품 특설 페이지(일본) — 선상 지깅 릴 등', who: '시마노', when: '2026 AW', note: '일본 발표 자료라 국내 출시·가격은 수입사에서 확인하세요(11/23 확인 내용).', url: 'https://fish.shimano.com/ja-JP/product/new_product/2026aw.html', checked: '2026-11-23' },
-    { kind: '이벤트', title: '대회·이벤트 공지 게시판', who: '다이와 코리아', when: '상시', note: '공식 이벤트·대회 공지(12/7 확인: 진행 중인 이벤트 없음, 모두 완료).', url: 'https://www.daiwa.com/kr/competition_event', checked: '2026-12-07' },
+    { kind: '이벤트', title: '대회·이벤트 공지 게시판', who: '다이와 코리아', when: '상시', note: '공식 이벤트·대회 공지(12/20 확인: 진행 중인 이벤트 없음, 모두 완료).', url: 'https://www.daiwa.com/kr/competition_event', checked: '2026-12-20' },
   ],
-  gearNote: '국내 중소 제조사(조구사·로드 공방 등)의 12월 신제품·이벤트는 아직 공식 글로 확인된 것이 없어요(12/18 다시 검색 — 쇼핑몰 연말 기획전도 공식 기간이 확인된 것이 없어 넣지 않았어요). 조황 게시판의 선비 이벤트 글은 업체 광고라 넣지 않았어요. 낚시점·제조사가 직접 알려 주면 확인 후 올립니다.',
+  gearNote: '국내 중소 제조사(조구사·로드 공방 등)의 12월 신제품·이벤트는 아직 공식 글로 확인된 것이 없어요(12/20 다시 검색 — 쇼핑몰 연말 기획전도 공식 기간이 확인된 것이 없어 넣지 않았어요). 조황 게시판의 선비 이벤트 글은 업체 광고라 넣지 않았어요. 낚시점·제조사가 직접 알려 주면 확인 후 올립니다.',
 
   // 선상·낚시 대회 (주최 측 공지·지자체 보도자료로 확인된 것만, 없으면 빈 배열)
   //   { title, region, where, start: "YYYY-MM-DD", end: "YYYY-MM-DD", apply: ["접수 시작", "접수 마감"], note, img } — 기간·접수 기간을 꼭 넣음
   tournaments: [],
-  tournamentNote: '이번 주(12/14~20) 확인된 국내 선상낚시 대회가 없습니다(12/18 다시 검색). 주최 측·선장님이 등록하면 지역별로 함께 홍보됩니다.',
+  tournamentNote: '지금 접수 중인 국내 선상낚시 대회를 공식 공지로 확인하지 못했어요(12/20 다시 검색). 주최 측·선장님이 등록하면 지역별로 함께 홍보됩니다.',
 
-  // 지역 행사 (한국관광공사 TourAPI · 2026-12-18 검색: 이번 주(12/14~20) 진행·시작 + 다가오는 바닷가 행사)
+  // 지역 행사 (한국관광공사 TourAPI · 2026-12-20 검색: 이번 주(12/14~20) 진행·시작 + 다가오는 바닷가 행사)
   events: [
     { id: '3576410', title: '광복로 겨울빛 트리축제', addr: '부산 중구 광복로 72-1 광복로·광복중앙로 일원', start: '2026-12-04', end: '2027-01-31', lat: 35.0986, lon: 129.0327, tel: '051-600-4085', img: 'https://tong.visitkorea.or.kr/cms/resource/83/4182583_image2_1.JPG', tags: ['가족', '야간'] },
     { id: '2048902', title: '해운대 빛축제', addr: '부산 해운대구 구남로·해운대해수욕장 일원', start: '2026-11-28', end: '2027-01-10', lat: 35.1592, lon: 129.1615, tel: '051-749-4062', img: 'https://tong.visitkorea.or.kr/cms/resource/41/4155841_image2_1.jpg', tags: ['바다', '가족', '야간'] },
@@ -70,7 +72,7 @@ window.TODAY_DATA = {
     { id: '3578130', title: '울산 크리스마스 마켓', addr: '울산 남구 대공원로 94 (옥동)', start: '2026-11-27', end: '2026-12-26', lat: 35.5317, lon: 129.2935, tel: '052-271-8701', img: 'https://tong.visitkorea.or.kr/cms/resource/40/4153340_image2_1.jpg', tags: ['먹거리', '가족', '야간'] },
     { id: '4067214', title: '2026 섬 방문의 해 (여수)', addr: '여수시 선어시장길 6 (중앙동)', start: '2026-03-01', end: '2026-12-31', lat: 34.7396, lon: 127.7364, tel: '070-4337-5058', img: 'https://tong.visitkorea.or.kr/cms/resource/13/4067313_image2_1.jpg', tags: ['바다', '교육', '힐링'] },
     { id: '1762432', title: '양평빙송어축제', addr: '경기 양평군 곱다니길 55-2 봉상2리 일원', start: '2026-12-05', end: '2027-03-07', lat: 37.5145, lon: 127.6574, tel: '031-775-5205', img: 'https://tong.visitkorea.or.kr/cms/resource/82/4164382_image2_1.JPG', tags: ['낚시', '가족'] },
-    { id: '3315407', title: '2026 제5차 제물포웨이브마켓', addr: '인천 제물포구 월미로 33 (북성동1가)', start: '2026-12-19', end: '2026-12-20', lat: 37.4761, lon: 126.6147, tel: '010-9265-3796', img: 'https://tong.visitkorea.or.kr/cms/resource/34/4188834_image2_1.jpg', tags: ['바다', '먹거리', '가족'], upcoming: true },
+    { id: '3315407', title: '2026 제5차 제물포웨이브마켓', addr: '인천 제물포구 월미로 33 (북성동1가)', start: '2026-12-19', end: '2026-12-20', lat: 37.4761, lon: 126.6147, tel: '010-9265-3796', img: 'https://tong.visitkorea.or.kr/cms/resource/34/4188834_image2_1.jpg', tags: ['바다', '먹거리', '가족'] },
     { id: '3434800', title: '온천천 빛축제', addr: '부산 동래구 온천천로 151 온천천 일원', start: '2026-12-18', end: '2027-02-10', lat: 35.2059, lon: 129.0790, tel: '051-550-6642', img: 'https://tong.visitkorea.or.kr/cms/resource/92/4185492_image2_1.jpg', tags: ['가족', '야간', '힐링'] },
     { id: '3067459', title: '대천겨울바다사랑축제', addr: '충남 보령시 고잠2길 55 보령머드테마파크·머드광장', start: '2026-12-24', end: '2026-12-27', lat: 36.3150, lon: 126.5134, tel: '041-930-0891', img: 'https://tong.visitkorea.or.kr/cms/resource/66/4184066_image2_1.jpg', tags: ['바다', '가족'], upcoming: true },
     { id: '140682', title: '서천 마량진항 해넘이 해돋이 행사', addr: '충남 서천군 서면 서인로 58', start: '2026-12-31', end: '2027-01-01', lat: 36.1297, lon: 126.5037, tel: '041-952-9123', img: 'https://tong.visitkorea.or.kr/cms/resource/87/4184787_image2_1.jpg', tags: ['바다', '가족', '힐링'], upcoming: true },
@@ -78,14 +80,18 @@ window.TODAY_DATA = {
     { id: '674023', title: '정미년 해맞이 행사 with 주문진 도깨비 불꽃 축제', addr: '강원 강릉시 주문진 도깨비 방파제·경포해변·정동진', start: '2026-12-31', end: '2027-01-01', lat: 37.8052, lon: 128.9067, tel: '033-640-5130', img: 'https://tong.visitkorea.or.kr/cms/resource/77/4175077_image2_1.jpg', tags: ['바다', '가족', '야간'], upcoming: true },
     { id: '141375', title: '간절곶 해맞이', addr: '울산 울주군 서생면 대송리 간절곶', start: '2026-12-31', end: '2027-01-01', lat: 35.3591, lon: 129.3619, tel: '052-980-2236', img: 'https://tong.visitkorea.or.kr/cms/resource/59/4180859_image2_1.jpg', tags: ['바다', '가족', '힐링'], upcoming: true },
     { id: '3432658', title: '함평 겨울빛축제', addr: '함평군 함평읍 곤재로 27 함평엑스포공원', start: '2026-12-18', end: '2026-12-31', lat: 35.0562, lon: 126.5199, tel: '061-320-2247', img: 'https://tong.visitkorea.or.kr/cms/resource/51/4159151_image2_1.jpg', tags: ['가족', '야간', '힐링'] },
+    { id: '661446', title: '여수향일암일출제', addr: '여수시 돌산읍 향일암로 60 향일암 일출공원 일원', start: '2026-12-31', end: '2027-01-01', lat: 34.5938, lon: 127.8030, tel: '061-659-4743', img: 'https://tong.visitkorea.or.kr/cms/resource/34/4278334_image2_1.jpg', tags: ['바다', '가족', '힐링'], upcoming: true },
+    { id: '4278637', title: '도민화합 새해맞이 타종식 (영덕 삼사해상공원)', addr: '경북 영덕군 강구면 삼사리 185-1 삼사해상공원', start: '2026-12-31', end: '2027-01-01', lat: 36.3484, lon: 129.3858, tel: '054-730-5852', img: 'https://tong.visitkorea.or.kr/cms/resource/54/4278654_image2_1.jpg', tags: ['바다', '가족', '야간'], upcoming: true },
+    { id: '4178087', title: '제3회 익산 크리스마스 마켓', addr: '전북 익산시 중앙로 12-151', start: '2026-12-18', end: '2026-12-25', lat: 35.9381, lon: 126.9480, tel: '063-853-6783', img: 'https://tong.visitkorea.or.kr/cms/resource/91/4178091_image2_1.png', tags: ['먹거리', '가족', '야간'] },
+    { id: '386053', title: '평창송어축제', addr: '강원 평창군 진부면 경강로 3562 오대천', start: '2027-01-08', end: '2027-02-09', lat: 37.6332, lon: 128.5570, tel: '033-336-4000', img: 'https://tong.visitkorea.or.kr/cms/resource/08/4234408_image2_1.JPG', tags: ['낚시', '가족'], upcoming: true },
     { id: 'up-hwacheon', title: '얼음나라화천 산천어축제', addr: '강원 화천군 화천읍 산천어길 137', start: '2027-01-09', end: '2027-01-31', lat: 38.1126, lon: 127.7099, tel: '1688-3005', img: 'https://tong.visitkorea.or.kr/cms/resource/46/4071246_image2_1.jpg', tags: ['낚시', '가족', '교육'], upcoming: true },
   ],
 
   // 오늘의 편집 제안 (Claude가 조과·지수·행사를 엮어 고른 코스)
   picks: [
-    { title: '통영·고성·사천 오후 출조(감성돔·주꾸미) + 부산 온천천 빛축제(오늘 시작)', region: '통영', event: '3434800', why: '12/18 04시 계산 고성·통영·하동·사천 100, 바람 1.6~3m/s로 남해 동부가 가장 좋아요(오후 1~5시). 저녁엔 부산 동래 온천천 빛축제(12/18~2/10)나 해운대 빛축제로 가족 나들이.' },
-    { title: '여수·고흥 새벽 출조(참돔 타이라바) + 함평 겨울빛축제(오늘 시작)', region: '고흥', event: '3432658', why: '12/18 계산 여수 86·고흥 81, 새벽 4~7시가 좋아요(바람 5~6m/s). 외나로도 참돔 타이라바 글이 계속 올라와요(업체 글 제목 기준). 함평 겨울빛축제는 12/18~31 저녁 행사예요.' },
-    { title: '보령 오천항 쭈꾸미(오전) + 대천겨울바다사랑축제(12/24~27) 미리 계획', region: '보령', event: '3067459', why: '12/18 보령 81, 바람 6m/s 안팎이라 오전 8~12시만 괜찮아요. 오천항 쭈꾸미 세 자리 수 글(12/17)이 있었어요. 성탄 주에 대천 겨울바다사랑축제와 엮어 보세요.' },
-    { title: '동해·군산은 쉬는 날 — 강릉 로컬 푸드 팝업스토어 · 인천 제물포웨이브마켓(12/19~20)', region: '강릉', event: '4185155', why: '12/18 계산 군산 55·강릉 56·속초 61·울릉 62, 바람 8~9.5m/s로 출조는 쉬는 게 좋아요. 강릉 로컬 푸드 팝업(12/27까지)이나 인천 월미로 제물포웨이브마켓(12/19~20)으로 바꿔 보세요.' },
+    { title: '인천 오후 바다 + 제물포웨이브마켓 · 빈티지 크리스마스 마켓(둘 다 오늘까지)', region: '인천', event: '3315407', why: '12/20 10:43 계산 인천·강화 100, 바람 3m/s·물결 0.5m로 오전 11시~오후 5시가 가장 좋아요. 배가 이미 나간 시간이면 오후 배 자리가 있는지 먼저 확인하고, 월미로 두 마켓은 오늘이 마지막 날이에요.' },
+    { title: '보령·서천 한낮 출조 + 대천겨울바다사랑축제(12/24~27) 미리 계획', region: '보령', event: '3067459', why: '12/20 계산 보령 91·서천 90, 바람 4.5m/s 안팎으로 오전 9시~오후 3시가 좋아요. 오천항은 올해 마지막 쭈꾸미 글이 올라왔어요(마릿수 없음). 성탄 주에는 대천 축제와 엮어 보세요.' },
+    { title: '여수·남해 오후 3~5시 + 향일암일출제(12/31~1/1) 새해 계획', region: '여수', event: '661446', why: '12/20 계산 여수·남해 88, 바람이 잦아드는 오후 3시 뒤가 좋아요. 해넘이·해돋이 때는 길이 붐비니 주차와 숙소를 미리 알아보세요.' },
+    { title: '강릉·동해·기장은 쉬는 날 — 강릉 로컬 푸드 팝업 · 해운대 빛축제', region: '강릉', event: '4185155', why: '12/20 계산 동해 38·기장 38·강릉 45, 물결 1.5~2m라 출조는 쉬는 게 좋아요. 울릉·추자도도 바람 12m/s예요. 강릉 로컬 푸드 팝업(12/27까지)이나 해운대 빛축제(1/10까지)로 바꿔 보세요.' },
   ],
 };

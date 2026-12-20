@@ -5,9 +5,12 @@
  * 항목: { law, title, stage: '발의'|'위원회 심사'|'본회의 통과'|'공포'|'시행 예정'|'시행'|'입법예고', date, effective?, summary, src: [{ name, url }], final }
  */
 window.LAW_DATA = {
-  at: '2026-12-18',
+  at: '2026-12-20',
   note: '참고용입니다. 법안은 국회 심사 중에 바뀌거나 폐기될 수 있으니 원문으로 확인하세요.',
   items: [
+    { law: '수산자원관리법 시행령', title: '어업인이 아닌 사람의 해루질 시간·장소·양을 정하는 시행령 개정안(해양수산부 공고 제2026-1486호) — 의견은 12월 29일까지', stage: '입법예고', date: '2026-11-19',
+      summary: '보도에 따르면 마을어장·양식어장에서 잡거나 캐는 것을 막고, 해 진 뒤 30분부터 해 뜨기 30분 전까지의 채취를 원칙적으로 금지하며, 한 사람이 하루 5kg까지로 정하는 내용이에요. 대낚시·손줄낚시 같은 외줄낚시는 예외로 두었다고 해요. 아직 확정 전이니 공고 원문을 꼭 확인하세요.',
+      src: [{ name: '코리아스프린트(보도)', url: 'https://www.koreasprint.com/news/articleView.html?idxno=23841' }, { name: '국민참여입법센터(공고 찾기)', url: 'https://opinion.lawmaking.go.kr/gcom/ogLmPp' }], final: false },
     { law: '어촌·어항법', title: '어항구역에서 수산동식물 포획·채취 원칙적 금지, 방파제 등 출입통제 근거 신설(법률 제21571호)', stage: '시행 예정', date: '2026-04-21', effective: '2027-04-22',
       summary: '방파제·항구 낚시와 관련 있어요. 어항구역에서 수산동식물을 잡거나, 출입통제된 곳(방파제 등)에 들어가면 과태료 대상이 돼요(제45조 제9호·제46조의2). 해양수산부는 12월 10일 「낚시를 일률적으로 금지하는 것은 아니며, 안전 등 조건을 갖추면 낚시 공간을 조성할 수 있다」고 설명했어요. 항구마다 달라질 수 있으니 시·군·구에 확인하세요.',
       src: [{ name: '국가법령정보센터 개정문', url: 'https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=285483&viewCls=lsRvsDocInfoR' }, { name: '연합뉴스 2026-12-10', url: 'https://www.koreancenter.or.kr/news/articleView.html?idxno=1452546' }], final: true },

@@ -170,6 +170,12 @@
       ['fish', '바로: 작은 조각은 줍기도 어렵고, 물고기가 먹이로 알고 삼킬 수도 있대.'],
       ['clean', '물결이: 그러니까 크게 있을 때 하나 줍는 게 제일 쉬워! 시즌 6 「작은 조각 큰 바다」 첫째 약속!']],
       '플라스틱은 부서지면 작은 조각이 여럿 생겨요. 크게 있을 때 바로 주워요.', 'micro', '🧩 부서지기 전에 줍기', '20초 동안 떠밀려 온 쓰레기를 눌러 주워요(1~9 키). 오래 두면 작은 조각 여러 개로 부서져요 — 조각은 금방 모래에 묻혀요!'],
+    ['낚싯줄 한 뭉치의 약속', [
+      ['angler', '새봄: 바위틈에 누가 버린 낚싯줄이 엉켜 있어. 봉돌이랑 바늘도 그대로 달렸네!'],
+      ['mermaid', '물결이: 낚싯줄은 물속에서 잘 썩지 않아. 새나 물고기가 감기면 혼자서는 풀 수가 없어.'],
+      ['fish', '바로: 확 잡아당기면 끊어져서 바다에 남아. 바늘에 찔릴 수도 있으니 장갑 끼고 살살 감자!'],
+      ['clean', '물결이: 바늘은 뚜껑 있는 통에, 봉돌은 봉돌 통에, 줄은 봉투에. 시즌 6 둘째 약속!']],
+      '쓰고 난 낚싯줄·바늘·봉돌은 나눠 담아 모두 가져가요. 엉킨 줄은 장갑을 끼고 살살 감아요.', 'line', '🧵 엉킨 낚싯줄 감기', '「감기」(스페이스)를 눌러 줄 100을 모두 감아요. 팽팽함이 100이 되면 끊어져요 — 잠깐 쉬면 느슨해져요. 걸린 것은 바늘 통(1)·봉돌 통(2)·줄 봉투(3)에 나눠 담아요. 40초!'],
   ];
   // 시즌 표: [시즌 이름, 시작 화(0부터), 끝(미포함), 배지 그림, 배지 이름, 완주 문구]
   const SEASONS = [
@@ -1091,7 +1097,38 @@
     const iv = setInterval(tick, TICK);
     return () => { on = false; clearInterval(iv); removeEventListener('keydown', kd); };
   }
-  const GAMES = { micro: gMicro, litter: gLitter, cool: gCool, warm: gWarm, vest: gVest, seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
+  /* 27화 게임 — 감으면 팽팽해지고 쉬면 느슨해져요. 줄이 바위에 걸린 동안(⚠)은 훨씬 빨리 팽팽해져요. 20마다 나오는 것을 알맞은 통에 나눠 담아요. */
+  function gLine(el, done) {
+    const THINGS = [['🪝', '녹슨 바늘', 0], ['⚙️', '봉돌', 1], ['🧵', '줄 조각', 2]], BOX = ['🪝 바늘 통', '⚙️ 봉돌 통', '🧵 줄 봉투'];
+    let on = true, len = 0, ten = 0, snag = 0, t = 0, cut = 0, miss = 0, got = 0, item = null, next = 20, msg = '장갑 끼고, 살살 감아요!';
+    const bag = [THINGS[0], THINGS[1], THINGS[2], THINGS[Math.floor(Math.random() * 3)]].sort(() => Math.random() - .5);
+    el.innerHTML = `<div class="hud" data-hud></div><div class="sbox" style="text-align:center">
+      <div style="height:18px;border-radius:9px;background:#14293A;overflow:hidden"><div data-len style="height:100%;width:0;background:#3BB273"></div></div>
+      <div style="height:18px;border-radius:9px;background:#14293A;overflow:hidden;margin-top:6px"><div data-ten style="height:100%;width:0"></div></div>
+      <div style="font-weight:800;min-height:44px;margin-top:6px" data-say></div>
+      <button type="button" class="sbtn" data-reel style="min-height:56px;width:100%;touch-action:manipulation">🌀 감기 (스페이스)</button>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px">${BOX.map((b, i) => `<button type="button" class="sbtn ghost" data-box="${i}" style="min-height:52px;padding:4px">${b}<small style="display:block">${i + 1}</small></button>`).join('')}</div></div>`;
+    const q = s => el.querySelector(s);
+    function draw() { q('[data-hud]').innerHTML = `<span>⏱ ${Math.max(0, Math.ceil((200 - t) / 5))}초</span><span>🧵 감은 줄 ${Math.floor(len)}/100</span><span>📦 나눠 담음 ${got}/4</span><span>💥 끊어짐 ${cut}</span>`;
+      q('[data-len]').style.width = len + '%'; const b = q('[data-ten]'); b.style.width = ten + '%'; b.style.background = ten > 75 ? '#E2572B' : ten > 45 ? '#F2C94C' : '#2E9BE6';
+      q('[data-say]').textContent = item ? `${item[0]} ${item[1]}이(가) 딸려 왔어요! 어느 통에 담을까요?` : snag ? '⚠ 줄이 바위에 걸렸어요! 멈추고 느슨해지기를 기다려요.' : msg;
+      q('[data-reel]').disabled = !!item; }
+    function end(s, txt) { on = false; clearInterval(iv); done(s, txt); }
+    function reel() { if (!on || item) return; ten += snag ? 26 : 9; len = Math.min(100, len + (snag ? .5 : 2.2));
+      if (ten >= 100) { cut++; bad(); ten = 0; snag = 0; len = Math.max(next - 20, len - 8); msg = '툭! 줄이 끊어졌어요. 남은 줄을 다시 찾아 감아요.'; if (cut >= 3) return end(0, '줄이 세 번 끊어졌어요. 팽팽해지면 손을 멈추고 기다려 봐요. 다시 도전!'); }
+      else if (len >= next && next < 100) { len = next; item = bag[next / 20 - 1]; next += 20; }
+      else if (len >= 100) { const s = !cut && !miss ? 3 : cut + miss <= 2 ? 2 : 1; good(); return end(s, `엉킨 줄을 모두 감았어요(끊어짐 ${cut}, 잘못 담음 ${miss}). 바늘·봉돌·줄을 나눠 담아 집으로!`); }
+      draw(); }
+    function put(i) { if (!on || !item) return; if (item[2] === i) { good(); got++; msg = `${BOX[i]}에 잘 담았어요!`; item = null; } else { miss++; bad(); msg = ''; } draw(); }
+    function tick() { if (!on) return; t++; ten = Math.max(0, ten - 4.5); if (snag) snag--; else if (!item && len < 97 && t % 5 === 0 && Math.random() < .16) snag = 7;
+      if (t >= 200) return end(len >= 70 ? 1 : 0, `시간이 다 됐어요. 감은 줄 ${Math.floor(len)}/100 — 느슨할 때 여러 번, 걸리면 잠깐 멈추기!`); draw(); }
+    q('[data-reel]').onclick = reel; el.querySelectorAll('[data-box]').forEach(b => b.onclick = () => put(+b.dataset.box));
+    const kd = e => { if (e.code === 'Space') { e.preventDefault(); reel(); } else if (+e.key >= 1 && +e.key <= 3) { e.preventDefault(); put(+e.key - 1); } };
+    addEventListener('keydown', kd); draw();
+    const iv = setInterval(tick, 200);
+    return () => { on = false; clearInterval(iv); removeEventListener('keydown', kd); };
+  }
+  const GAMES = { line: gLine, micro: gMicro, litter: gLitter, cool: gCool, warm: gWarm, vest: gVest, seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
 
   /* ---------- 화면 ---------- */
   function view(el, opts) {
