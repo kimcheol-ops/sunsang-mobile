@@ -191,8 +191,8 @@
       const cl = D.CLARITY[sea] || [3, 8];
       el.innerHTML = `<div class="box"><div class="bar"><select id="sea-under" aria-label="바다 고르기">${names.map(n => `<option ${n === st.under ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
           <span class="chip">${esc(sea)}</span><span class="chip">${month}월</span></div>
-          ${line ? `<div class="small muted">실제 수심: 국립해양조사원 자연과학용 수심정보(150m 격자) · ${esc(st.under)}에서 ${({ W: '서쪽', E: '동쪽', S: '남쪽', N: '북쪽' })[line.dir]}으로 약 6km 단면 · 자료 ${esc(opts.depth.updated)}</div>`
-          : `<div class="notice w small">📏 <b>실제 수심 자료 준비 중</b> — 공공데이터포털 「국립해양조사원 자연과학용 수심정보 조회」(무료) 활용신청 후 받은 인증키를 PC의 <code>%AppData%\\SunsangHelper\\depth-key.txt</code>에 넣으면 매일 작업에서 실제 바닥 모양을 그립니다. 그전에는 바닥 깊이 숫자를 그리지 않습니다.</div>`}</div>
+          ${line ? `<div class="small muted">실제 수심: 국립해양조사원 자연과학용 수심정보(150m 격자) · ${esc(st.under)}에서 ${({ W: '서쪽', E: '동쪽', S: '남쪽', N: '북쪽' })[line.dir]}으로 ${line.prof.length ? line.prof[line.prof.length - 1][0] : 0}km 단면 · 자료 ${esc(opts.depth.updated)}</div>`
+          : `<div class="notice w small">📏 <b>이 곳은 실제 수심 단면이 없어요</b> — 국립해양조사원 자료를 받은 곳만 바닥 모양을 그립니다. 다른 곳을 골라 보세요.</div>`}</div>
         <div class="grid2"><div class="box"><canvas id="sea-under-cv" height="380" aria-label="바다 속 단면"></canvas>
           <div class="small dim">물고기 위치는 ${month}월에 이 바다에서 잘 보이는 층(도감 기준) — 실제와 다를 수 있어요.</div></div>
           <div class="box" id="sea-under-info"><b>오늘 이 바다</b><div id="sea-sst" class="small muted">${net ? '수온 불러오는 중…' : '수온: 이 화면에서는 외부 예보를 부르지 않습니다.'}</div>
@@ -242,7 +242,7 @@
           g.textAlign = 'left'; g.fillText('← 항구·섬 쪽', 6, h - 8); g.textAlign = 'right'; g.fillText('먼 바다 →', w - 6, h - 8);
         } else {
           g.strokeStyle = 'rgba(245,196,107,.7)'; g.setLineDash([8, 6]); g.beginPath(); g.moveTo(0, h - 30); g.lineTo(w, h - 30); g.stroke(); g.setLineDash([]);
-          g.fillStyle = '#F5C46B'; g.textAlign = 'center'; g.fillText('바닥 모양: 실제 수심 자료 연결 후 표시', w / 2, h - 12);
+          g.fillStyle = '#F5C46B'; g.textAlign = 'center'; g.fillText('바닥 모양: 이 곳은 수심 자료 없음', w / 2, h - 12);
         }
         // 해초·바위(암초층 고기가 있을 때)
         g.strokeStyle = '#3FAF6A'; g.lineWidth = 3; for (let i = 0; i < 7; i++) { const x = (i + .5) * w / 7, by = line ? Yd(floorAt(x / w) || maxD) : h - 30; g.beginPath(); g.moveTo(x, by); g.quadraticCurveTo(x + Math.sin(t + i) * 8, by - 18, x + Math.sin(t * 1.3 + i) * 5, by - 34); g.stroke(); } g.lineWidth = 1;
