@@ -176,6 +176,12 @@
       ['fish', '바로: 확 잡아당기면 끊어져서 바다에 남아. 바늘에 찔릴 수도 있으니 장갑 끼고 살살 감자!'],
       ['clean', '물결이: 바늘은 뚜껑 있는 통에, 봉돌은 봉돌 통에, 줄은 봉투에. 시즌 6 둘째 약속!']],
       '쓰고 난 낚싯줄·바늘·봉돌은 나눠 담아 모두 가져가요. 엉킨 줄은 장갑을 끼고 살살 감아요.', 'line', '🧵 엉킨 낚싯줄 감기', '「감기」(스페이스)를 눌러 줄 100을 모두 감아요. 팽팽함이 100이 되면 끊어져요 — 잠깐 쉬면 느슨해져요. 걸린 것은 바늘 통(1)·봉돌 통(2)·줄 봉투(3)에 나눠 담아요. 40초!'],
+    ['하얀 알갱이의 정체', [
+      ['flat', '새봄: 모래밭에 눈이 왔나 봐! 하얀 알갱이가 반짝반짝해.'],
+      ['mermaid', '물결이: 눈이 아니라 스티로폼이야. 낡은 부표나 상자가 햇볕과 파도에 부서지면 이렇게 돼.'],
+      ['wave', '바로: 가벼워서 바람만 불어도 날아가고, 물에 떠서 멀리까지 가. 새가 먹이로 알고 먹을 수도 있어!'],
+      ['clean', '물결이: 그러니까 큰 덩어리일 때 줍고, 알갱이는 바람을 등지고 뜰채로 모으자. 시즌 6 셋째 약속!']],
+      '스티로폼은 잘 부서지고 잘 날아가요. 큰 덩어리일 때 줍고, 스티로폼 상자는 날아가지 않게 묶어 두었다가 가져가요.', 'foam', '⚪ 날아가는 알갱이 뜰채로 막기', '30초 동안 바람에 날리는 스티로폼을 뜰채로 받아요. 줄을 누르거나 ↑↓ 키로 뜰채를 옮겨요. 도요새(🐦)는 바다로 가게 비켜 주세요!'],
   ];
   // 시즌 표: [시즌 이름, 시작 화(0부터), 끝(미포함), 배지 그림, 배지 이름, 완주 문구]
   const SEASONS = [
@@ -1128,7 +1134,38 @@
     const iv = setInterval(tick, 200);
     return () => { on = false; clearInterval(iv); removeEventListener('keydown', kd); };
   }
-  const GAMES = { line: gLine, micro: gMicro, litter: gLitter, cool: gCool, warm: gWarm, vest: gVest, seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
+  /* 28화 게임 — 다섯 줄로 날아오는 스티로폼을 뜰채로 받아요. 도요새는 받지 말고 보내 줘요. */
+  function gFoam(el, done) {
+    const TICK = 100, END = 300, ROWS = 5, NET = 80; let on = true, t = 0, net = 2, got = 0, miss = 0, oops = 0, msg = '바람이 불어와요! 바다로 가기 전에 받아요.', items = [], lastRow = 2;
+    el.innerHTML = `<div class="hud" data-hud></div><div class="gwrap" data-field style="height:250px;background:linear-gradient(90deg,#6B5A3A 0 78%,#1E5A7A 90%)">
+      ${[0, 1, 2, 3, 4].map(i => `<button type="button" data-row="${i}" aria-label="${i + 1}번째 줄" style="position:absolute;left:0;right:0;top:${i * 50}px;height:50px;border:0;border-bottom:1px dashed rgba(255,255,255,.18);background:transparent;cursor:pointer;touch-action:manipulation"></button>`).join('')}
+      <div data-items style="pointer-events:none"></div><div data-net style="position:absolute;left:${NET - 3}%;width:44px;height:50px;font-size:34px;line-height:50px;pointer-events:none;border:3px solid #F5C46B;border-radius:14px;box-sizing:border-box;background:rgba(245,196,107,.25)"></div></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><button type="button" class="sbtn ghost" data-mv="-1" style="min-height:48px">▲ 위로</button><button type="button" class="sbtn ghost" data-mv="1" style="min-height:48px">▼ 아래로</button></div>
+      <div style="text-align:center;font-weight:800;min-height:24px;margin-top:6px" data-say></div>`;
+    const q = s => el.querySelector(s);
+    function draw() {
+      q('[data-hud]').innerHTML = `<span>⏱ ${Math.max(0, Math.ceil((END - t) / 10))}초</span><span>🥅 받음 ${got}</span><span>🌊 놓침 ${miss}</span><span>🐦 실수 ${oops}</span>`;
+      q('[data-items]').innerHTML = items.map(o => `<span style="position:absolute;left:${o.x}%;top:${o.r * 50}px;height:50px;font-size:${o.k === 2 ? 28 : o.k ? 30 : 18}px;line-height:50px">${o.k === 2 ? '🐦' : o.k ? '⬜' : '⚪'}</span>`).join('');
+      q('[data-net]').style.top = net * 50 + 'px'; q('[data-say]').textContent = msg; }
+    function go(r) { if (!on) return; net = Math.max(0, Math.min(ROWS - 1, r)); draw(); }
+    function tick() { if (!on) return; t++;
+      if (t <= END - 40 && t % (t > 150 ? 8 : 10) === 1) { let r = Math.floor(Math.random() * ROWS); if (Math.abs(r - lastRow) > 3) r = 2; lastRow = r; items.push({ r, x: -6, k: Math.random() < .2 ? 2 : Math.random() < .35 ? 1 : 0 }); }
+      items = items.filter(o => { const was = o.x; o.x += t > 150 ? 3.4 : 2.8;
+        if (was < NET && o.x >= NET && o.r === net) { if (o.k === 2) { oops++; bad(); msg = '앗, 도요새는 비켜 줘야 해요!'; } else { got++; good(); msg = o.k ? '큰 덩어리째로 받았어요!' : '알갱이를 받았어요!'; } return false; }
+        if (o.x > 97) { if (o.k !== 2) { miss++; msg = '알갱이가 바다로 날아갔어요… 🌊'; } return false; }
+        return true; });
+      draw();
+      if (t >= END) { on = false; clearInterval(iv);
+        const s = miss <= 2 && !oops ? 3 : miss <= 6 && oops <= 1 ? 2 : miss <= 12 && oops <= 3 ? 1 : 0;
+        done(s, s ? `스티로폼 ${got}개를 받았어요(놓침 ${miss}, 도요새 실수 ${oops}). 묶어서 되가져가요!` : `받음 ${got} · 놓침 ${miss} · 도요새 실수 ${oops} — 맨 앞 알갱이의 줄에 미리 가 있어요. 다시 도전!`); } }
+    el.querySelectorAll('[data-row]').forEach(b => b.onpointerdown = () => go(+b.dataset.row));
+    el.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => go(net + +b.dataset.mv));
+    const kd = e => { const d = { ArrowUp: -1, ArrowDown: 1 }[e.key]; if (d) { e.preventDefault(); go(net + d); } else if (+e.key >= 1 && +e.key <= ROWS) { e.preventDefault(); go(+e.key - 1); } };
+    addEventListener('keydown', kd); draw();
+    const iv = setInterval(tick, TICK);
+    return () => { on = false; clearInterval(iv); removeEventListener('keydown', kd); };
+  }
+  const GAMES = { foam: gFoam, line: gLine, micro: gMicro, litter: gLitter, cool: gCool, warm: gWarm, vest: gVest, seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
 
   /* ---------- 화면 ---------- */
   function view(el, opts) {
