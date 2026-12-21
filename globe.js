@@ -154,7 +154,7 @@
           <div class="row">${it.cat === 'food' ? `<a class="btn pri" href="${esc(searchLink(it.name + (kr ? ' 맛집' : ' restaurant'), kr))}" target="_blank" rel="noopener">🍽 지도에서 이 음식 맛집 찾기</a>` : ''}<a class="btn" href="${esc(mapLink(it.name, it.lat, it.lon, kr))}" target="_blank" rel="noopener">🗺 지도에서 보기</a></div>
           ${it.cat === 'food' ? '<div class="small muted">특정 가게를 추천하지 않아요. 지도 앱의 최신 정보·후기로 골라 주세요.</div>' : ''}`;
       } else if (it.kind === 'isle') {
-        const lgs = LA ? LA.forIsle(it.name) : [];
+        const lgs = LA && !it.twin ? LA.forIsle(it.name) : [];
         card.innerHTML = `<h3>🏝 ${esc(it.name)}</h3><div class="small muted">${esc(it.gun ? it.gun + ' · ' : '')}${esc(it.sea)} · 위도 ${it.lat.toFixed(3)}, 경도 ${it.lon.toFixed(3)}</div>${it.desc ? `<div>${esc(it.desc)}</div>` : ''}${it.trail ? '<div>🥾 「섬 · 바다 속」 탭의 섬길 미리 걷기·원정에 이 섬 길 자료가 있어요.</div>' : ''}
           ${lgs.length ? `<div class="lg" style="display:grid;gap:6px;border-top:1px solid #2A3550;padding-top:6px"><b>📜 이 섬의 옛이야기</b>${lgs.map(l => LA.cardHTML(l, { note: false })).join('')}</div>` : ''}
           <div class="row"><a class="btn pri" href="${esc(mapLink(it.name, it.lat, it.lon, true))}" target="_blank" rel="noopener">🗺 카카오맵</a><a class="btn" href="https://island.theksa.co.kr" target="_blank" rel="noopener">⛴ 여객선 시간표</a>${it.wd ? `<a class="btn" href="https://www.wikidata.org/wiki/${esc(it.wd)}" target="_blank" rel="noopener">📖 위키데이터</a>` : ''}</div>
@@ -427,10 +427,10 @@
       const hand = P.ISLAND_FALLBACK.map(x => ({ name: x[0], lat: x[1], lon: x[2], gun: (P.ISLE_INFO && P.ISLE_INFO[x[0]] || [])[0], desc: (P.ISLE_INFO && P.ISLE_INFO[x[0]] || [])[1] }))
         .concat((P.ISLE_MORE || []).map(x => ({ name: x[0], lat: x[1], lon: x[2], gun: x[3], desc: x[4] })));
       const osm = (W.islands || []).map(x => ({ name: x[0], lat: x[1], lon: x[2], wd: x[3] }));
-      const src = hand.slice(); osm.forEach(o => { const h = src.find(x => x.name.replace(/\(.*\)/, '').split('·')[0] === o.name && Math.abs(x.lat - o.lat) < .2 && Math.abs(x.lon - o.lon) < .2); if (h) { h.wd = o.wd; } else src.push(o); });
+      const src = hand.slice(); osm.forEach(o => { const h = src.find(x => x.name.replace(/\(.*\)/, '').split('·')[0] === o.name && Math.abs(x.lat - o.lat) < .2 && Math.abs(x.lon - o.lon) < .2); if (h) { h.wd = o.wd; } else { o.twin = hand.some(x => x.name.replace(/\(.*\)/, "").split("·")[0] === o.name); src.push(o); } }); // twin: 다른 바다의 같은 이름 섬(서해 우도 ↔ 제주 우도) — 옛이야기·섬길을 붙이지 않음
       const trailNames = ((opt.trails && opt.trails.islands) || []).filter(x => x.routes && x.routes.length).map(x => x.name);
       const famous = new Set(P.ISLAND_FALLBACK.map(x => x[0]));
-      items = src.filter(x => x.lat > 33 && x.lat < 38.7 && x.lon > 124.5 && x.lon < 132).map(x => { const sea = seaOf(x.lat, x.lon), lg = LA ? LA.forIsle(x.name).length : 0; return { kind: 'isle', name: x.name, lat: x.lat, lon: x.lon, wd: x.wd, gun: x.gun, desc: x.desc, sea, ic: lg ? '📜' : '🏝', sub: (x.gun || sea) + (lg ? ' · 옛이야기' : ''), trail: trailNames.includes(x.name), famous: famous.has(x.name), lg }; })
+      items = src.filter(x => x.lat > 33 && x.lat < 38.7 && x.lon > 124.5 && x.lon < 132).map(x => { const sea = seaOf(x.lat, x.lon), lg = LA && !x.twin ? LA.forIsle(x.name).length : 0; return { kind: 'isle', name: x.name, lat: x.lat, lon: x.lon, wd: x.wd, gun: x.gun, desc: x.desc, sea, ic: lg ? '📜' : '🏝', sub: (x.gun || sea) + (lg ? ' · 옛이야기' : ''), trail: !x.twin && trailNames.includes(x.name), famous: !x.twin && famous.has(x.name), twin: x.twin, lg }; })
         .filter(x => !st.iSea || x.sea === st.iSea).sort((a, b) => (b.famous - a.famous) || (b.lg - a.lg) || (b.trail - a.trail) || a.name.localeCompare(b.name, 'ko'));
       const geo = new THREE.SphereGeometry(.32, 10, 8);
       items.forEach(it => {
