@@ -188,6 +188,12 @@
       ['trash', '바로: 무거운 건 혼자 들지 말고 함께! 깨진 유리나 주사기, 모르는 통은 만지지 말고 어른께 알리자.'],
       ['clean', '물결이: 장갑 끼고, 신발 신고, 모두 모였는지 세어 보기! 시즌 6 넷째 약속!']],
       '쓰레기 줍기는 물이 빠질 때 함께 해요. 무거운 건 같이 들고, 위험한 건 만지지 말고 알려요.', 'team', '🧤 다 함께 바닷가 줍기', '화살표(또는 칸)로 움직여 쓰레기를 주워요. 🛢️ 큰 것은 친구 둘을 모두 만나야 들 수 있고, ⚠️ 위험한 것은 옆에서 「알리기」(스페이스)로 표시만! 움직일수록 물이 차올라요. ⛺로 돌아와 끝내요.'],
+    ['비우고, 헹구고, 떼고, 나눠요', [
+      ['clean', '새봄: 바닷가에서 주운 걸 다 모았어! 이제 통에 와르르 쏟으면 끝이지?'],
+      ['trash', '바로: 물이 남거나 모래가 묻은 채로 섞이면 다시 쓰기 어려워. 비우고, 헹구고, 붙은 건 떼자!'],
+      ['mermaid', '물결이: 낚싯줄이나 씻어도 안 지는 더러운 비닐은 일반 쓰레기야. 모르겠으면 동네 안내를 봐.'],
+      ['ok', '물결이: 주운 조각이 새 물건이 될 수 있어! 다섯째 약속까지 다 지켰네. 시즌 6 끝, 고마워!']],
+      '비우고 → 헹구고 → 붙은 것 떼고 → 종류대로 나눠요. 버리는 방법은 사는 곳마다 조금씩 달라요.', 'recycle', '♻️ 비우고 헹구고 떼고 나누기', '물건에 뜬 표시(💧 남은 물 · 🟤 묻은 것 · 🏷️ 붙은 것)를 보고 먼저 손질한 다음 알맞은 통에 넣어요. 10개를 정리해요. 실수 4번이면 끝! (숫자 키 1~9도 돼요)'],
   ];
   // 시즌 표: [시즌 이름, 시작 화(0부터), 끝(미포함), 배지 그림, 배지 이름, 완주 문구]
   const SEASONS = [
@@ -1218,7 +1224,38 @@
     addEventListener('keydown', kd); draw();
     return () => { on = false; removeEventListener('keydown', kd); };
   }
-  const GAMES = { team: gTeam, foam: gFoam, line: gLine, micro: gMicro, litter: gLitter, cool: gCool, warm: gWarm, vest: gVest, seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
+  /* 30화 게임 — 표시를 보고 손질(비우기 → 헹구기 → 떼기)한 뒤 알맞은 통으로. 25화 전의 「항구 분리수거」(어느 통?)와 달리 손질 순서가 핵심. */
+  function gRecycle(el, done) {
+    const PREP = [['wet', '💧', '비우기'], ['dirt', '🟤', '헹구기'], ['tag', '🏷️', '떼기']];
+    const BIN = [['pet', '🧴', '투명 페트'], ['can', '🥫', '캔'], ['glass', '🍾', '유리병'], ['vinyl', '🛍️', '비닐'], ['foam', '⬜', '스티로폼'], ['gen', '🗑️', '일반 쓰레기']];
+    const ALL = [['🧴', '투명 물병', 'pet', ['wet', 'tag']], ['🧴', '모래 묻은 투명 물병', 'pet', ['dirt', 'tag']], ['🧴', '음료가 남은 투명 병', 'pet', ['wet', 'dirt', 'tag']], ['🥫', '음료 캔', 'can', ['wet', 'dirt']], ['🥫', '통조림 캔', 'can', ['dirt']], ['🍾', '유리 음료병', 'glass', ['wet', 'dirt']], ['🛍️', '모래 든 과자 봉지', 'vinyl', ['dirt']], ['🛍️', '깨끗한 비닐봉지', 'vinyl', []], ['⬜', '테이프 붙은 스티로폼 상자', 'foam', ['tag']], ['⬜', '물 고인 스티로폼 상자', 'foam', ['wet', 'tag']]];
+    const GEN = [['🧵', '엉킨 낚싯줄', 'gen', []], ['🧻', '쓴 물티슈', 'gen', []], ['🛢️', '씻어도 안 지는 기름 묻은 비닐', 'gen', []]];
+    const Q = shuffle(shuffle(ALL).slice(0, 8).concat(shuffle(GEN).slice(0, 2)));
+    let on = true, i = 0, miss = 0, left = Q[0][3].slice(), lock = false, say = '표시가 있으면 먼저 손질해요.', tm = 0;
+    function draw() { const it = Q[i];
+      el.innerHTML = `<div class="hud"><span>♻️ ${i + 1} / ${Q.length}</span><span>❌ 실수 ${miss} / 4</span></div>
+        <div class="sbox" style="background:#0E2236"><div style="text-align:center;font-size:50px;line-height:1.1">${it[0]}</div><div style="text-align:center;font-weight:900">${esc(it[1])}</div>
+        <div style="display:flex;gap:6px;justify-content:center;min-height:30px;flex-wrap:wrap" data-marks>${left.length ? PREP.filter(p => left.includes(p[0])).map(p => `<span style="padding:3px 9px;border-radius:99px;background:#3A2A16;font-weight:800">${p[1]} ${{ wet: '물이 남음', dirt: '묻은 것', tag: '붙은 것' }[p[0]]}</span>`).join('') : '<span style="font-weight:800;color:#6FD3A4">✨ 손질할 것 없음</span>'}</div>
+        <div style="text-align:center;min-height:42px" class="muted" data-say aria-live="polite">${esc(say)}</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${PREP.map(p => `<button type="button" class="sbtn ghost" data-prep="${p[0]}" style="min-height:48px;padding:6px 2px">${p[1]} ${p[2]}</button>`).join('')}</div>
+        <div class="bins" style="grid-template-columns:repeat(3,minmax(0,1fr))">${BIN.map(b => `<button type="button" data-bin="${b[0]}"><span>${b[1]}</span>${b[2]}</button>`).join('')}</div></div>`;
+      el.querySelectorAll('[data-prep]').forEach(b => b.onclick = () => prep(b.dataset.prep));
+      el.querySelectorAll('[data-bin]').forEach(b => b.onclick = () => bin(b.dataset.bin)); }
+    function oops(t) { miss++; bad(); say = t; draw(); if (miss >= 4) { lock = true; tm = setTimeout(() => { if (on) done(0, `${i}개를 정리했어요. 표시를 먼저 보고 비우기 → 헹구기 → 떼기, 그다음 통! 다시 도전!`); }, 900); } }
+    function prep(k) { if (!on || lock) return;
+      if (!left.includes(k)) return oops({ wet: '남은 물이 없어요.', dirt: '헹굴 것이 없어요. 물도 아껴요!', tag: '떼어 낼 것이 없어요.' }[k]);
+      if (k === 'dirt' && left.includes('wet')) { say = '먼저 남은 물을 비워요!'; return draw(); }
+      left = left.filter(x => x !== k); beep(620, .1); say = left.length ? '좋아요! 아직 손질할 것이 있어요.' : '손질 끝! 어느 통일까요?'; draw(); }
+    function bin(k) { if (!on || lock) return; const it = Q[i], r = BIN.find(b => b[0] === it[2]);
+      if (left.length) return oops('아직 손질이 덜 됐어요. 표시를 봐요!');
+      if (k !== it[2]) return oops(it[2] === 'gen' ? '이건 다시 쓰기 어려워요. 일반 쓰레기로!' : `여기가 아니에요. ${r[2]} 통을 찾아요.`);
+      good(); i++; if (i >= Q.length) { lock = true; const s = miss === 0 ? 3 : miss === 1 ? 2 : 1; return done(s, `${Q.length}개를 모두 깨끗하게 나눴어요! 실수 ${miss}번. 버리는 방법은 사는 곳 안내도 꼭 확인해요.`); }
+      left = Q[i][3].slice(); say = '쏙! 다음 물건이에요.'; draw(); }
+    const kd = e => { const n = +e.key; if (n >= 1 && n <= 3) prep(PREP[n - 1][0]); else if (n >= 4 && n <= 9) bin(BIN[n - 4][0]); };
+    addEventListener('keydown', kd); draw();
+    return () => { on = false; clearTimeout(tm); removeEventListener('keydown', kd); };
+  }
+  const GAMES = { recycle: gRecycle, team: gTeam, foam: gFoam, line: gLine, micro: gMicro, litter: gLitter, cool: gCool, warm: gWarm, vest: gVest, seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
 
   /* ---------- 화면 ---------- */
   function view(el, opts) {
