@@ -4,7 +4,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const VERSION = '12.15-mobile';
+const VERSION = '12.16-mobile';
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
              set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
@@ -88,7 +88,7 @@ function showDetail(x) {
   const hrs = (x.hours || []).filter(h => h.day === x.day && h.hr >= 4 && h.hr <= 16);
   const sst = hrs.find(h => h.sst != null);
   d.innerHTML = `<h2>${esc(x.r.name)} <small>${esc(x.r.prov)} · ${esc(x.r.sea)} · ${x.day || ''}</small></h2>
-    <dl><dt>출조 지수</dt><dd class="${x.g}"><b>${x.s ?? '—'} ${x.g}</b></dd><dt>최대 풍속</dt><dd>${x.wind != null ? x.wind.toFixed(1) + ' m/s' : '—'}</dd>
+    <dl><dt>출조 지수</dt><dd class="${x.g}"><b>${x.s ?? '—'} ${x.g}</b></dd><dt>기상특보</dt><dd><b style="color:var(--warn)">미반영</b> · <a href="https://www.weather.go.kr/w/special-report/overall.do" target="_blank" rel="noopener">기상청에서 확인 ↗</a></dd><dt>최대 풍속</dt><dd>${x.wind != null ? x.wind.toFixed(1) + ' m/s' : '—'}</dd>
     <dt>최대 파고</dt><dd>${x.wave != null ? x.wave.toFixed(1) + ' m' : '—'}</dd><dt>비</dt><dd>${x.rain >= 0 ? `있음 (최대 ${x.rain}mm/h)` : '없음'}</dd>
     <dt>수온</dt><dd>${sst ? `${sst.sst.toFixed(1)} ℃ · ${K.tempAdvice(sst.sst).label}<br><small>잘 무는 어종: ${K.tempAdvice(sst.sst).best.join(' · ') || '—'}</small>` : '—'}</dd><dt>최적 시간</dt><dd>${esc(x.best || '—')}</dd><dt>물때</dt><dd>${esc(mulText(x.r.sea === '서해' ? 7 : 8))}</dd></dl>
     ${earlyBack(x) ? `<div class="small" style="color:var(--warn)"><b>⏰ 점심 전 귀항 가능성(예보)</b> ${esc(earlyTxt(earlyBack(x)))}. 선장님·해경 판단을 따르세요.</div>` : ''}
@@ -126,9 +126,9 @@ async function wind14(r) {
   if (!el.isConnected) return;
   const days = [...new Set(data.slots.map(s => s.day))].slice(0, 14);
   const col = (v, warn, bad) => v == null ? 'var(--line)' : v > bad ? '#E8553D' : v > warn ? '#E8B04A' : 'var(--sea)';
-  const bar = (v, max, warn, bad, unit, s) => `<i title="${s.day.slice(5)} ${s.hr}시 ${v == null ? '—' : v.toFixed(1) + unit}" style="display:block;flex:1;min-width:2px;height:${v == null ? 2 : Math.max(3, Math.min(100, v / max * 100))}%;background:${col(v, warn, bad)};border-radius:2px 2px 0 0"></i>`;
+  const bar = (v, max, warn, bad, unit, s) => `<i title="${s.day.slice(5)} ${s.hr}시 ${v == null ? '—' : v.toFixed(1) + unit}" style="display:block;flex:1;min-width:1px;height:${v == null ? 2 : Math.max(3, Math.min(100, v / max * 100))}%;background:${col(v, warn, bad)};border-radius:2px 2px 0 0"></i>`;
   const row = (k, max, warn, bad, unit) => `<div style="display:flex;gap:3px;height:56px;align-items:end;background:var(--chart);border-radius:8px;padding:4px">${days.map((d, i) =>
-    `<div style="flex:1;display:flex;gap:1px;align-items:end;height:100%;${i >= 7 ? 'opacity:.5' : ''}">${data.slots.filter(s => s.day === d).map(s => bar(s[k], max, warn, bad, unit, s)).join('')}</div>`).join('')}</div>`;
+    `<div style="flex:1;min-width:0;display:flex;gap:1px;align-items:end;height:100%;${i >= 7 ? 'opacity:.5' : ''}">${data.slots.filter(s => s.day === d).map(s => bar(s[k], max, warn, bad, unit, s)).join('')}</div>`).join('')}</div>`;
   const dow = d => '일월화수목금토'[new Date(d + 'T12:00:00').getDay()];
   const worst = days.map(d => { const s = data.slots.filter(x => x.day === d); return { d, w: Math.max(0, ...s.map(x => x.wind ?? 0)), v: Math.max(0, ...s.map(x => x.wave ?? 0)), ok: s.some(x => x.wind != null) && s.some(x => x.wave != null) }; });
   const calm = worst.slice(0, 7).filter(o => o.ok && o.w <= 7 && o.v <= 1.5).map(o => `${+o.d.slice(5, 7)}/${+o.d.slice(8)}(${dow(o.d)})`);
@@ -749,7 +749,7 @@ function renderEvents() {
   // 주말 추천 코스: 오늘의 바다 소식의 코스 중 주말에 열리는 행사와 엮인 것(출조 지수는 오늘 계산값 — 주말 당일 예보를 다시 확인)
   const wk = mode === 'weekend' ? (T.picks || []).map(p => ({ p, x: all.find(x => x.e.id === p.event) })).filter(o => o.x && o.x.e.start <= wkE && o.x.e.end >= wkS) : [];
   $('evCourse').hidden = !wk.length;
-  $('evCourse').innerHTML = wk.length ? `<b>🗓 이번 주말 코스</b>${wk.map(({ p }) => { const s = T.scores && T.scores[p.region]; return `<div class="rrow" style="display:block"><b>🎣 ${esc(p.title)}</b>${s ? ` <span class="small">지수 ${s[0]} ${esc(s[1])}</span>` : ''}<div class="small muted">${esc(p.why)}</div></div>`; }).join('')}<div class="small muted">지수는 ${esc(T.scoreDay || T.date)} 계산값이에요. 주말 아침 예보와 기상특보를 다시 확인하세요.</div>` : '';
+  $('evCourse').innerHTML = wk.length ? `<b>🗓 이번 주말 코스</b>${wk.map(({ p }) => { const s = T.scores && T.scores[p.region]; return `<div class="rrow" style="display:block"><b>🎣 ${esc(p.title)}</b>${s ? ` <span class="small">지수 ${s[0]} ${esc(s[1])}</span>` : ''}<div class="small muted">${esc(p.why)}</div></div>`; }).join('')}<div class="small muted">지수는 ${esc(T.scoreDay || T.date)} 계산값이고 <b>특보 미반영</b>이에요. 주말 아침 예보와 <a href="https://www.weather.go.kr/w/special-report/overall.do" target="_blank" rel="noopener">기상청 특보 ↗</a>를 다시 확인하세요.</div>` : '';
   if (!evs.length) { $('evRow').innerHTML = `<div class="small muted">${mode === 'watch' ? '감시 지역 60km 안에 이번 행사가 없어요. 「더보기 → 감시 지역」에서 지역을 바꿀 수 있어요.' : '이번 주말에 열리는 행사가 없어요.'}</div>`; return; }
   $('evRow').innerHTML = evs.map(({ e, live, long, km, pick }) => {
     const tag = live ? (long ? '상설' : '진행 중') : `D-${day(e.start)}`;

@@ -36,6 +36,7 @@
   h2 { font-size: 16px; margin: 0; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
   h2 small { color: var(--muted); font-weight: 400; font-size: 12.5px; }
   .muted { color: var(--muted); } .small { font-size: 12.5px; }
+  .wrnote { display: block; margin: 8px 0; padding: 9px 12px; border: 1px solid var(--warn); border-radius: 10px; font-size: 13px; line-height: 1.5; color: var(--fg); text-decoration: none; } .wrnote b { color: var(--warn); } .wrnote u { white-space: nowrap; }
   button.btn { min-height: 44px; border: 0; border-radius: 12px; padding: 0 16px; font: 700 15px inherit; cursor: pointer; background: var(--panel2); color: var(--fg); }
   button.btn.primary { background: var(--buoy); color: #fff; }
   .hero { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; }
@@ -56,6 +57,7 @@
   .darkTiles { filter: invert(1) hue-rotate(180deg) brightness(.8) contrast(.9) saturate(.6); }
   .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--fg); }
   .detail dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; } .detail dt { color: var(--muted); }
+  #detail { grid-template-columns: minmax(0, 1fr); }
   .hours { display: grid; grid-auto-flow: column; grid-auto-columns: 46px; gap: 4px; overflow-x: auto; padding-bottom: 4px; }
   .hours div { text-align: center; font-size: 11px; padding: 6px 0; border-radius: 8px; background: var(--chart); }
   .hours div.good { background: #1D8A5B55; }
@@ -116,6 +118,7 @@
     <section class="card" id="heroCard">
       <div class="hero"><div class="score 미확인" id="bestScore">—<small>지수</small></div>
         <div><div class="small muted">오늘 가장 좋은 바다</div><div style="font:800 22px inherit" id="bestName">—</div><div class="small" id="bestInfo"></div></div></div>
+      <a class="wrnote" href="https://www.weather.go.kr/w/special-report/overall.do" target="_blank" rel="noopener"><b>⚠ 특보 미반영</b> — 특보 중에도 「양호」로 나올 수 있어요. <u>기상청 특보 보기 ↗</u></a>
       <div class="small muted" id="dayText"></div>
       <div class="small" id="hazard" role="status"></div>
     </section>
@@ -137,8 +140,9 @@
       <div id="sstBox" class="small muted">버튼을 누르면 지금 있는 자리(바다 위 또는 가까운 바다)의 표층 수온과 그 수온에 잘 무는 어종을 알려 드립니다.</div></section>
     <section class="card">
       <h2>감시 지역 출조 지수 <small>04~16시 · 풍속·파고·비</small></h2>
+      <a class="wrnote" href="https://www.weather.go.kr/w/special-report/overall.do" target="_blank" rel="noopener"><b>⚠ 특보 미반영 점수</b> <u>기상청 특보 보기 ↗</u></a>
       <div class="rgrid" id="regions"><div class="muted">예보를 받는 중…</div></div>
-      <div class="small muted">지수 = 100 − (최대 풍속−3m/s)×6 − (최대 파고−0.5m)×25 − 비 5~10. 75↑ 양호 · 50~74 보통 · 50↓ 주의. PC 출조 관제 우주 프로와 같은 공식이며 기상특보는 반영하지 않습니다 — 출항 전 기상청 특보·해경 통제를 확인하세요.</div>
+      <div class="small muted">지수 = 100 − (최대 풍속−3m/s)×6 − (최대 파고−0.5m)×25 − 비 5~10. 75↑ 양호 · 50~74 보통 · 50↓ 주의. PC와 같은 공식이지만, PC는 특보가 내려진 지역을 「양호」로 표시하지 않고 휴대폰은 특보를 반영하지 않습니다 — 출항 전 기상청 특보·해경 통제를 확인하세요.</div>
     </section>
     <section class="card detail" id="detail" hidden></section>
     <div id="funRoot"></div>
