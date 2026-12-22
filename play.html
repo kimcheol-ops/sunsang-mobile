@@ -3,19 +3,38 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>놀이터</title>
+<title>요즘 유행 · 내 템플릿 · 놀이터</title>
 <style>
   html, body { margin: 0; background: #15191E; color: #E6EAEE; font: 13.5px/1.5 'Malgun Gothic', 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; color-scheme: dark; }
-  #app { padding: 10px max(12px, env(safe-area-inset-right, 0px)) 24px max(12px, env(safe-area-inset-left, 0px)); max-width: 860px; margin: 0 auto; }
+  #top, .sec { padding: 10px max(12px, env(safe-area-inset-right, 0px)) 0 max(12px, env(safe-area-inset-left, 0px)); max-width: 860px; margin: 0 auto; box-sizing: border-box; }
+  .sec { padding-bottom: 24px; } [hidden] { display: none !important; }
+  #top { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  #top button { min-height: 48px; border: 1px solid #35505F; border-radius: 12px; background: #1B2A38; color: #fff; font: 700 14.5px inherit; cursor: pointer; padding: 0 4px; }
+  #top button[aria-selected=true] { background: #1E6F82; border-color: #7FD3F0; } #top button:focus-visible { outline: 3px solid #7FD3F0; outline-offset: 1px; }
 </style>
 </head>
 <body>
-<div id="app"></div>
+<div id="top" role="tablist"><button role="tab" data-sec="trend" aria-controls="trend">🔥 요즘 유행</button><button role="tab" data-sec="tpl" aria-controls="tpl">📁 내 템플릿</button><button role="tab" data-sec="app" aria-controls="app">🎶 놀이터</button></div>
+<div id="trend" class="sec" role="tabpanel"></div>
+<div id="tpl" class="sec" role="tabpanel" hidden></div>
+<div id="app" class="sec" role="tabpanel" hidden></div>
 <script src="yt-data.js" onerror="window.YT_DATA=null"></script>
+<script src="today-data.js" onerror="window.TODAY_DATA=null"></script>
+<script src="trend-data.js" onerror="window.TREND_DATA=null"></script>
+<script src="trend-ages.js" onerror="window.TREND_AGES=null"></script>
+<script src="templates.js"></script>
+<script src="trend.js"></script>
 <script src="play.js"></script>
 <script>
   // PC 「🎶 놀이터」 탭 · 휴대폰 앱: 이 기기에만 저장(함께 보기는 조황 수첩 놀이터에서 — 공유 코드로 옮김)
-  window.playApi = PlayApp.mount(document.getElementById('app'), { yt: window.YT_DATA });
+  const $ = id => document.getElementById(id), made = {};
+  const make = { trend: () => TrendApp.mount($('trend')), tpl: () => TplApp.mount($('tpl')), app: () => window.playApi = PlayApp.mount($('app'), { yt: window.YT_DATA }) };
+  function sec(k) { if (!make[k]) k = 'trend'; ['trend', 'tpl', 'app'].forEach(x => { $(x).hidden = x !== k; const b = document.querySelector(`[data-sec=${x}]`); b.setAttribute('aria-selected', x === k); b.tabIndex = x === k ? 0 : -1; });
+    if (k !== 'app' && window.playApi) window.playApi.stop(); if (!made[k]) made[k] = make[k](); else if (k === 'tpl') made.tpl.reload(); }
+  document.querySelectorAll('[data-sec]').forEach(b => { b.onclick = () => { sec(b.dataset.sec); scrollTo(0, 0); };
+    b.onkeydown = e => { const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? 2 : 0; if (!d) return; const all = [...document.querySelectorAll('[data-sec]')], n = all[(all.indexOf(b) + d) % 3]; n.focus(); n.click(); }; });
+  addEventListener('hashchange', () => sec(location.hash.slice(1)));
+  sec(location.hash.slice(1) || 'trend');
   // PC: 링크는 앱 밖 브라우저로
   document.addEventListener('click', e => { const a = e.target.closest('a[target=_blank]'); if (a && window.chrome && window.chrome.webview) { e.preventDefault(); window.chrome.webview.postMessage({ type: 'open', url: a.href }); } });
   try { window.chrome.webview.postMessage({ type: 'ready' }); } catch (e) {}

@@ -56,7 +56,7 @@
 
   /* ── ② 🔓 내 기록 내보내기·다시 넣기 ── */
   const FORMAT = 'sunsang-backup/1', SKIP = ['m.cache', 'm.sstMine'];
-  const mineKey = k => /^(m|art|fun|game|saga|walk|legend|sea|stu|places|space|trend|fish|glb|rigcast|smp|comic3d|mapstyle|phonekit|g6|sfx)\.[A-Za-z0-9._-]{1,40}$/.test(k) && !SKIP.includes(k);
+  const mineKey = k => /^(m|play|tpl|art|fun|game|saga|walk|legend|sea|stu|places|space|trend|fish|glb|rigcast|smp|comic3d|mapstyle|phonekit|g6|sfx)\.[A-Za-z0-9._-]{1,40}$/.test(k) && !SKIP.includes(k);
   // 조과 기록은 화면에 그대로 그려지는 값이 있어 모양을 확인하고 넣음
   function cleanLogs(text) {
     const a = JSON.parse(text); if (!Array.isArray(a)) throw new Error('조과 기록 모양이 달라요');

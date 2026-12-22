@@ -4,7 +4,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const VERSION = '12.13-mobile';
+const VERSION = '12.14-mobile';
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
              set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
@@ -708,7 +708,7 @@ function go(v) {
   scrollTo(0, 0);
 }
 document.querySelector('nav.tabbar').onclick = e => { const b = e.target.closest('button[data-go]'); if (b) go(b.dataset.go); };
-document.addEventListener('click', e => { const b = e.target.closest('[data-goto]'); if (b) { e.preventDefault(); go(b.dataset.goto); } });
+document.addEventListener('click', e => { const b = e.target.closest('[data-goto]'); if (b) { e.preventDefault(); if (b.dataset.sec) { const f = $('playFrame'); if (!f.src) f.src = 'play.html#' + b.dataset.sec; else f.contentWindow.location.hash = b.dataset.sec; } go(b.dataset.goto); } });
 
 // ── 설치(PWA) ──
 let deferred = null;
