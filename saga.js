@@ -182,6 +182,12 @@
       ['wave', '바로: 가벼워서 바람만 불어도 날아가고, 물에 떠서 멀리까지 가. 새가 먹이로 알고 먹을 수도 있어!'],
       ['clean', '물결이: 그러니까 큰 덩어리일 때 줍고, 알갱이는 바람을 등지고 뜰채로 모으자. 시즌 6 셋째 약속!']],
       '스티로폼은 잘 부서지고 잘 날아가요. 큰 덩어리일 때 줍고, 스티로폼 상자는 날아가지 않게 묶어 두었다가 가져가요.', 'foam', '⚪ 날아가는 알갱이 뜰채로 막기', '30초 동안 바람에 날리는 스티로폼을 뜰채로 받아요. 줄을 누르거나 ↑↓ 키로 뜰채를 옮겨요. 도요새(🐦)는 바다로 가게 비켜 주세요!'],
+    ['함께 주우면 바다가 넓어져요', [
+      ['flat', '새봄: 친구들이랑 바닷가 쓰레기 줍기 모임을 열었어! 어디부터 주울까?'],
+      ['tide', '물결이: 먼저 물때를 보자. 물이 빠질 때 시작하고, 물이 들어오기 전에 다 같이 돌아오는 거야.'],
+      ['trash', '바로: 무거운 건 혼자 들지 말고 함께! 깨진 유리나 주사기, 모르는 통은 만지지 말고 어른께 알리자.'],
+      ['clean', '물결이: 장갑 끼고, 신발 신고, 모두 모였는지 세어 보기! 시즌 6 넷째 약속!']],
+      '쓰레기 줍기는 물이 빠질 때 함께 해요. 무거운 건 같이 들고, 위험한 건 만지지 말고 알려요.', 'team', '🧤 다 함께 바닷가 줍기', '화살표(또는 칸)로 움직여 쓰레기를 주워요. 🛢️ 큰 것은 친구 둘을 모두 만나야 들 수 있고, ⚠️ 위험한 것은 옆에서 「알리기」(스페이스)로 표시만! 움직일수록 물이 차올라요. ⛺로 돌아와 끝내요.'],
   ];
   // 시즌 표: [시즌 이름, 시작 화(0부터), 끝(미포함), 배지 그림, 배지 이름, 완주 문구]
   const SEASONS = [
@@ -1165,7 +1171,54 @@
     const iv = setInterval(tick, TICK);
     return () => { on = false; clearInterval(iv); removeEventListener('keydown', kd); };
   }
-  const GAMES = { foam: gFoam, line: gLine, micro: gMicro, litter: gLitter, cool: gCool, warm: gWarm, vest: gVest, seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
+  /* 29화 게임 — 한 걸음마다 시간이 가고 물이 아래에서 차올라요. 친구 둘을 모아야 큰 쓰레기를 들고, 위험한 것은 만지지 않고 옆에서 알려요. */
+  function gTeam(el, done) {
+    const W = 6, H = 7, FIRST = 14, EVERY = 9, HOME = 2;
+    let on = true, at = HOME, steps = 0, sea = 1, pals = 0, got = 0, told = 0, lost = 0, oops = 0, msg = '아래쪽부터 주워요. 물이 먼저 차올라요!';
+    const cell = Array(W * H).fill(null), R = i => i / W | 0, C = i => i % W;
+    const put = (k, ok) => { const f = cell.map((c, i) => i).filter(i => !cell[i] && i !== HOME && R(i) >= 1 && R(i) <= H - 2 && ok(i)); cell[f[Math.random() * f.length | 0]] = k; };
+    for (let k = 0; k < 2; k++) put('warn', i => C(i) > 0 && C(i) < W - 1 && R(i) > 1 && cell.every((c, j) => c !== 'warn' || Math.abs(R(i) - R(j)) + Math.abs(C(i) - C(j)) > 2));
+    for (let k = 0; k < 2; k++) put('pal', i => R(i) <= 3);
+    for (let k = 0; k < 2; k++) put('big', i => R(i) <= 4);
+    for (let k = 0; k < 7; k++) put(['🥤', '🧴', '🥫', '🛍️'][k % 4], () => true);
+    const ICON = { warn: '⚠️', told: '🚩', pal: '🧒', big: '🛢️' }, wet = i => R(i) >= H - sea, near = (a, b) => Math.abs(R(a) - R(b)) + Math.abs(C(a) - C(b)) === 1;
+    el.innerHTML = `<div class="hud" data-hud></div><div data-map style="display:grid;grid-template-columns:repeat(${W},1fr);gap:3px;max-width:380px;margin:0 auto;touch-action:manipulation"></div>
+      <div style="text-align:center;font-weight:800;min-height:44px;margin-top:6px" data-say aria-live="polite"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button type="button" class="sbtn ghost" data-tell style="min-height:48px">🚩 알리기 (스페이스)</button><button type="button" class="sbtn" data-home style="min-height:48px">⛺ 모임 끝내기</button></div>`;
+    const q = s => el.querySelector(s);
+    const left = () => cell.filter((c, i) => c && c !== 'pal' && c !== 'told').length;
+    function draw() {
+      const nx = FIRST + (sea - 1) * EVERY - steps;
+      q('[data-hud]').innerHTML = `<span>🌊 물 차기까지 ${nx}걸음</span><span>🧤 주움 ${got}/9</span><span>🚩 알림 ${told}/2</span><span>🧒 친구 ${pals}/2</span>`;
+      q('[data-map]').innerHTML = cell.map((c, i) => `<button type="button" data-c="${i}" aria-label="${R(i) + 1}줄 ${C(i) + 1}칸" style="aspect-ratio:1;min-width:0;padding:0;border:${i === at ? '3px solid #FFD166' : '0'};border-radius:9px;font-size:24px;line-height:1;cursor:pointer;background:${wet(i) ? '#1E5A7A' : R(i) === 0 ? '#5E7A4A' : '#8A7347'}">${i === at ? '🧑‍🌾' : wet(i) ? '🌊' : i === HOME ? '⛺' : ICON[c] || c || ''}</button>`).join('');
+      q('[data-map]').querySelectorAll('[data-c]').forEach(b => b.onclick = () => go(+b.dataset.c));
+      q('[data-home]').disabled = at !== HOME; q('[data-say]').textContent = msg; }
+    function end(s, txt) { on = false; draw(); done(s, txt); }
+    function go(i) { if (!on || i === at) return;
+      if (!near(at, i)) { msg = '바로 옆 칸(위·아래·왼쪽·오른쪽)으로만 움직여요.'; return draw(); }
+      if (wet(i)) { msg = '물이 들어온 곳이에요. 들어가지 말아요!'; return draw(); }
+      const c = cell[i];
+      if (c === 'warn') { oops++; bad(); msg = '위험한 것은 만지지 말아요! 옆에서 「알리기」를 눌러요.'; return draw(); }
+      if (c === 'told') { msg = '깃발로 표시한 곳은 돌아가요.'; return draw(); }
+      at = i; steps++; msg = '';
+      if (c === 'pal') { pals++; cell[i] = null; good(); msg = pals === 2 ? '친구 둘이 모였어요! 이제 큰 것도 함께 들 수 있어요.' : '친구가 함께해요!'; }
+      else if (c === 'big') { if (pals < 2) msg = '혼자 들기엔 무거워요. 친구 둘을 먼저 만나요!'; else { got++; cell[i] = null; good(); msg = '하나, 둘, 셋! 함께 들었어요.'; } }
+      else if (c) { got++; cell[i] = null; good(); msg = '봉투에 쏙!'; }
+      if (steps >= FIRST + (sea - 1) * EVERY) { sea++; for (let k = 0; k < W; k++) { const j = (H - sea) * W + k; if (cell[j] && cell[j] !== 'pal' && cell[j] !== 'told') lost++; cell[j] = null; }
+        if (wet(at)) return end(0, '물이 발밑까지 들어왔어요! 아래쪽부터 줍고, 물이 차기 전에 위로 올라와요. 다시 도전!');
+        msg = '🌊 물이 한 줄 차올랐어요!'; }
+      draw(); }
+    function tell() { if (!on) return; const j = cell.findIndex((c, i) => c === 'warn' && near(at, i));
+      if (j < 0) msg = '바로 옆에 위험한 것이 없어요.'; else { cell[j] = 'told'; told++; good(); msg = '깃발을 세우고 어른께 알렸어요. 잘했어요!'; } draw(); }
+    function home() { if (!on || at !== HOME) return; const n = got + told, s = n >= 10 && !oops ? 3 : n >= 7 ? 2 : n >= 4 ? 1 : 0;
+      end(s, s ? `모두 무사히 모였어요! 주움 ${got}, 알림 ${told}, 떠내려감 ${lost}${oops ? `, 위험한 것에 손댐 ${oops}` : ''}.` : `주움 ${got}, 알림 ${told} — 아직 ${left()}개가 남았어요. 조금 더 둘러봐요. 다시 도전!`); }
+    q('[data-tell]').onclick = tell; q('[data-home]').onclick = home;
+    const kd = e => { const d = { ArrowUp: -W, ArrowDown: W, ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (d) { e.preventDefault(); const i = at + d; if (i >= 0 && i < W * H && near(at, i)) go(i); } else if (e.code === 'Space') { e.preventDefault(); tell(); } };
+    addEventListener('keydown', kd); draw();
+    return () => { on = false; removeEventListener('keydown', kd); };
+  }
+  const GAMES = { team: gTeam, foam: gFoam, line: gLine, micro: gMicro, litter: gLitter, cool: gCool, warm: gWarm, vest: gVest, seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
 
   /* ---------- 화면 ---------- */
   function view(el, opts) {
