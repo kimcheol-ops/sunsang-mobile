@@ -70,7 +70,7 @@
     }).sort((a, b) => b.p - a.p);
   }
   const wt = l => l.u === '호 찌' ? `찌 ${l.v}호` : l.u === 'g' ? `무게 ${l.v}g` : `봉돌 ${l.v}${l.u}`;   // 표시: 봉돌 12호 · 무게 80g · 찌 1.5호
-  function verdict(wave, wind) { if (wave == null && wind == null) return ['예보 없음', '#8A96A3']; if ((wave || 0) >= 2 || (wind || 0) >= 12) return ['출조 위험', '#FF6B5E']; if ((wave || 0) >= 1.2 || (wind || 0) >= 9) return ['주의', '#FFB547']; return ['좋음', '#5FD38A']; }
+  function verdict(wave, wind) { if (wave == null && wind == null) return ['예보 없음', '#8A96A3']; if ((wave || 0) >= 2 || (wind || 0) >= 12) return ['출조 위험', '#FF6B5E']; if ((wave || 0) >= 1.2 || (wind || 0) >= 9) return ['주의', '#FFB547']; return wave == null ? ['파고 모름', '#8A96A3'] : ['좋음', '#5FD38A']; }
 
   async function fetchWeek(lat, lon) {
     const q = `latitude=${lat.toFixed(3)}&longitude=${lon.toFixed(3)}&timezone=Asia%2FSeoul&forecast_days=7`;
