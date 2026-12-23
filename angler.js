@@ -87,7 +87,7 @@
       const hab = habit === 'night' ? (dark ? 1 : .35 + .5 * tw) : habit === 'dusk' ? .6 + .4 * tw : habit === 'day' ? (dark ? .3 : .8 + .2 * tw) : .75 + .25 * tw;
       const wx = Math.max(0, 1 - Math.max(0, (h.wind ?? 4) - 5) * .12 - Math.max(0, (h.wave ?? .6) - 1) * .35);
       const v = Math.round(100 * Math.max(0, Math.min(1, (.45 * sl + .2 * tide + .35 * hab) * (.25 + .75 * wx))));
-      return { hr: h.hr, t: h.t, v, sl: Math.round(sl * 100), wx: Math.round(wx * 100), dark };
+      return { hr: h.hr, t: h.t, v, sl: Math.round(sl * 100), wx: Math.round(wx * 100), dark, nw: h.wave == null };
     });
   }
 
@@ -102,8 +102,10 @@
     const worst = list.reduce((a, h) => h.lv > a.lv ? h : a, { lv: 0 });
     const runs = []; let cur = null;
     list.forEach(h => { if (h.lv >= 1) { if (cur && cur.lv === h.lv) cur.to = h; else runs.push(cur = { lv: h.lv, from: h, to: h }); } else cur = null; });
+    // 바람·파고를 절반 넘게 모르면 noWind·noWave — 화면에서 「안전」이라고 하지 않기 위한 표시
+    const lack = k => list.filter(h => h[k] != null).length * 2 < list.length || !list.length;
     const why = h => [h.wind >= 7 ? `풍속 ${h.wind.toFixed(1)}m/s` : '', (h.gust ?? 0) >= 11 ? `돌풍 ${h.gust.toFixed(0)}m/s` : '', (h.wave ?? 0) >= 1.5 ? `파고 ${h.wave.toFixed(1)}m` : ''].filter(Boolean).join(' · ');
-    return { lv: worst.lv, label: HZ[worst.lv], worst: worst.t ? worst : null, why: worst.t ? why(worst) : '', runs: runs.slice(0, 4).map(r => ({ lv: r.lv, label: HZ[r.lv], from: r.from.t, to: r.to.t, why: why(r.from) })) };
+    return { lv: worst.lv, label: HZ[worst.lv], noWind: lack('wind'), noWave: lack('wave'), worst: worst.t ? worst : null, why: worst.t ? why(worst) : '', runs: runs.slice(0, 4).map(r => ({ lv: r.lv, label: HZ[r.lv], from: r.from.t, to: r.to.t, why: why(r.from) })) };
   }
 
   // 금지체장(cm, 문어는 g)·금어기(월일 MMDD). 출처: 수산자원관리법 시행령 별표 — 지역·업종별 예외가 있어 법령 확인 필요

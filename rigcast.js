@@ -96,7 +96,7 @@
     function render() {
       if (st.lat == null) { el.innerHTML = `<h2>📅 수온 · 물때 · 주간 채비 예보</h2><div class="small muted">지역을 고르면(운전 개요 기준 지역) 수온·물때와 7일 채비 예보가 나와요.</div>${opts.map ? '<button data-rc-center class="primary" style="margin-top:6px">📍 지도 가운데로 예보 보기</button>' : ''}`; bind(); return; }
       const R = rows(), t = R[0], now = st.data && st.data.now, sstNow = now && now.sst != null ? now.sst : t.sst, [sw, sc] = strengthWord(t.td.s);
-      const restDays = R.filter(r => r.rest), bestRest = restDays.filter(r => verdict(r.wave, r.wind)[0] !== '출조 위험').sort((a, b) => (a.wave || 0) - (b.wave || 0))[0];
+      const restDays = R.filter(r => r.rest), bestRest = restDays.filter(r => r.wave != null && verdict(r.wave, r.wind)[0] !== '출조 위험').sort((a, b) => (a.wave || 0) - (b.wave || 0))[0];
       const pk = r => r.picks.filter(x => x.p > 0).slice(0, 3);
       el.innerHTML = `<h2>📅 ${esc(st.name || '지도 가운데')} · 수온 · 물때 · 주간 채비</h2>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0">

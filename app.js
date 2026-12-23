@@ -4,7 +4,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const VERSION = '12.17-mobile';
+const VERSION = '12.18-mobile';
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
              set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
@@ -316,7 +316,7 @@ function biteBars(tl) {
   const top = tl.slice().sort((a, b) => b.v - a.v).slice(0, 3).sort((a, b) => a.hr - b.hr);
   return `<div class="bite">${tl.map(t => `<i title="${t.hr}시 ${t.v}" style="height:${Math.max(4, t.v)}%;background:${t.v >= 70 ? 'var(--ok)' : t.v >= 45 ? 'var(--sea)' : 'var(--line)'}${t.dark ? ';opacity:.75' : ''}"></i>`).join('')}</div>
     <div class="biteAx"><span>0시</span><span>6</span><span>12</span><span>18</span><span>23시</span></div>
-    <div class="small">추천 시간 <b>${top.map(t => `${t.hr}시(${t.v})`).join(' · ')}</b> — 솔루나·물살·해 뜰/질 녘·어종 습성·바람·파고를 합친 <b>추정</b> 지수입니다.</div>`;
+    <div class="small">추천 시간 <b>${top.map(t => `${t.hr}시(${t.v})`).join(' · ')}</b> — 솔루나·물살·해 뜰/질 녘·어종 습성·바람·파고를 합친 <b>추정</b> 지수입니다.${tl.length && tl.filter(t => t.nw).length * 2 > tl.length ? ' <b style="color:var(--warn)">파고 자료가 없어 파도는 빼고 계산했어요.</b>' : ''}</div>`;
 }
 
 // ③ 물때 탭: 솔루나 피딩 타임 + 어종별 시간대 입질 지수
@@ -363,13 +363,13 @@ let spotLayer = null, myPos = null, myMarker = null;
 // 화살표는 바람(파도)이 '불어가는' 쪽을 가리킵니다(기상 방향 deg는 불어오는 쪽이라 +180°)
 const arrowSvg = (deg, col) => `<svg width="26" height="26" viewBox="-13 -13 26 26" style="transform:rotate(${(deg + 180) % 360}deg)" aria-hidden="true"><path d="M0-11 L6 2 L1.5 0 L1.5 11 L-1.5 11 L-1.5 0 L-6 2 Z" fill="${col}" stroke="#06151A" stroke-width="1.2"/></svg>`;
 const arrowIcon = (h, col) => L.divIcon({ className: '', iconSize: [76, 30], iconAnchor: [13, 15],
-  html: `<div style="display:flex;align-items:center;gap:2px;font:700 11px/1.15 sans-serif;color:#E3EEF0;text-shadow:0 0 3px #000">${arrowSvg(h.wdir, col)}<span>${h.wind.toFixed(0)}m/s${h.wave != null ? `<br><span style="color:#9FE3EE">${h.wave.toFixed(1)}m</span>` : ''}</span></div>` });
+  html: `<div style="display:flex;align-items:center;gap:2px;font:700 11px/1.15 sans-serif;color:#E3EEF0;text-shadow:0 0 3px #000">${arrowSvg(h.wdir, col)}<span>${h.wind.toFixed(0)}m/s${h.wave != null ? `<br><span style="color:#9FE3EE">${h.wave.toFixed(1)}m</span>` : '<br><span style="color:#F5C46B">파고?</span>'}</span></div>` });
 function drawWind() {
   if (!map || !results) return; ovs.wind.clearLayers();
   const now = new Date();
   results.list.forEach(x => { const h = (x.hours || []).find(o => o.day === iso(now) && o.hr === now.getHours()); if (!h || h.wdir == null) return;
     const lv = K.hazardLevel(h), p = seaPoint(x.r);
-    L.marker(p, { icon: arrowIcon(h, HZCOL[lv]), interactive: false }).addTo(ovs.wind); });   // 바다 쪽 지점에(지역 라벨과 겹치지 않게)
+    L.marker(p, { icon: arrowIcon(h, lv < 1 && h.wave == null ? '#9AA5B1' : HZCOL[lv]), interactive: false }).addTo(ovs.wind); });   // 바다 쪽 지점에(지역 라벨과 겹치지 않게)
 }
 const spots = () => ls.get('m.spots', []);
 function spotBtn(lat, lon) { return `<br><button class="btn" style="min-height:34px;margin-top:6px;font-size:13px" data-savespot="${lat.toFixed(5)},${lon.toFixed(5)}">📍 내 포인트로 저장</button>`; }
