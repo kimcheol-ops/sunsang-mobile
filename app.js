@@ -4,7 +4,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const VERSION = '12.18-mobile';
+const VERSION = '12.19-mobile';
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
              set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
@@ -27,6 +27,14 @@ let watched = ls.get('m.watch', ['보령', '군산', '목포', '여수', '통영
 // ── 출조 지수(PC ScoreEngine과 같은 공식) ──
 const score = (wind, wave, rain) => Math.round(Math.max(0, 100 - Math.max(0, wind - 3) * 6 - Math.max(0, wave - .5) * 25 - (rain >= 3 ? 10 : rain >= 0 ? 5 : 0)));
 const grade = s => s >= 75 ? '양호' : s >= 50 ? '보통' : '주의';
+const hourRuns = hs => { const R = []; hs.forEach(h => { const l = R[R.length - 1]; if (l && l[1] === h.hr - 1) l[1] = h.hr; else R.push([h.hr, h.hr]); }); const p = n => String(n).padStart(2, '0'); return R.map(([a, b]) => a === b ? `${p(a)}시` : `${p(a)}~${p(b)}시`).join(', '); };
+function noWindow(win) {
+  const W = win.filter(h => h.wind != null), V = win.filter(h => h.wave != null), gw = W.filter(h => h.wind <= 5), gv = V.filter(h => h.wave < 1), n = [], y = [];
+  if (W.length && !gw.length) { n.push('바람'); y.push(`바람이 내내 ${(Math.ceil(Math.min(...W.map(h => h.wind)) * 10 - 1e-9) / 10).toFixed(1)}m/s 이상(기준 5 이하)`); }
+  if (V.length && !gv.length) { n.push('파고'); y.push(`파고가 내내 ${Math.min(...V.map(h => h.wave)).toFixed(1)}m 이상(기준 1 미만)`); }
+  if (n.length) return [n.join('·'), y.join(', ')];
+  return gw.length && gv.length && !gw.some(h => gv.includes(h)) ? ['바람·파고 엇갈림', `바람이 약한 때(${hourRuns(gw)})와 파고가 낮은 때(${hourRuns(gv)})가 겹치지 않음`] : ['', ''];
+}
 function assess(r, hours) {
   // 04~16시 예보가 6시간 이상 남은 첫 날
   const now = new Date(), days = {};
@@ -42,8 +50,9 @@ function assess(r, hours) {
   win.forEach(h => { const ok = (h.wind ?? 99) <= 5 && (h.wave ?? 9) < 1;
     if (ok) run = run ? [run[0], h] : [h, h]; else run = null;
     if (run && (!best || run[1].hr - run[0].hr > best[1].hr - best[0].hr)) best = run.slice(); });
-  const s = score(wind, wave, rain);
-  return { r, s, g: grade(s), day, wind, wave, rain, win, best: best ? `${String(best[0].hr).padStart(2, '0')}:00–${String(best[1].hr).padStart(2, '0')}:59` : '조건 충족 없음' };
+// 좋은 시간이 없을 때 이유(허락 2026-12-23) — PC ScoreEngine.NoWindowReason과 같은 말(휴대폰은 물때를 조건에 넣지 않음)
+  const s = score(wind, wave, rain), no = best ? ['', ''] : noWindow(win);
+  return { r, s, g: grade(s), day, wind, wave, rain, win, best: best ? `${String(best[0].hr).padStart(2, '0')}:00–${String(best[1].hr).padStart(2, '0')}:59` : `조건 충족 없음${no[0] ? `(${no[0]})` : ''}`, why: no[1] };
 }
 async function fetchAll(list) {
   const la = list.map(r => r.lat.toFixed(3)).join(','), lo = list.map(r => r.lon.toFixed(3)).join(',');
@@ -77,8 +86,8 @@ function renderHmi() {
     $('bestScore').className = 'score'; $('bestScore').innerHTML = '—<small>미확인</small>'; $('bestName').textContent = '판정할 수 없어요'; $('bestInfo').textContent = '파고 예보를 받지 못했어요. 기상청 해상예보를 확인하세요.'; $('dayText').textContent = '';
   }
   renderHazard();
-  $('regions').innerHTML = rs.map((x, i) => `<div class="rrow" data-i="${results.list.indexOf(x)}"><div><b>${esc(x.r.name)}</b><small>${esc(x.r.prov)} · ${x.s == null ? (x.day ? `풍속 ${x.wind.toFixed(1)} · 파고 자료 없음 — 판정 안 함` : '예보 없음') : `풍속 ${x.wind.toFixed(1)} · 파고 ${x.wave.toFixed(1)}${curSst(x) != null ? ` · 수온 ${curSst(x).toFixed(1)}℃` : ''}${x.rain >= 0 ? ' · 비' : ''}`}${earlyBack(x) ? `<br><span style="color:var(--warn)">⏰ ${earlyBack(x).hr}시쯤부터 나빠짐 — 일찍 귀항할 수 있어요(예보)</span>` : ''}${swellHint(x) ? `<br><span style="color:var(--warn)">🌊 너울 의심 — 바람 약해도 파고 ${swellHint(x).wave.toFixed(1)}m, 물가 조심</span>` : ''}</small></div>
-    <span class="small ${x.g}">${hzIcon(x)}${x.s == null ? '' : x.best === '조건 충족 없음' ? '—' : x.best.slice(0, 5)}</span><span class="pill ${x.g}">${x.s ?? '—'}</span></div>`).join('');
+  $('regions').innerHTML = rs.map((x, i) => `<div class="rrow" data-i="${results.list.indexOf(x)}"><div><b>${esc(x.r.name)}</b><small>${esc(x.r.prov)} · ${x.s == null ? (x.day ? `풍속 ${x.wind.toFixed(1)} · 파고 자료 없음 — 판정 안 함` : '예보 없음') : `풍속 ${x.wind.toFixed(1)} · 파고 ${x.wave.toFixed(1)}${curSst(x) != null ? ` · 수온 ${curSst(x).toFixed(1)}℃` : ''}${x.rain >= 0 ? ' · 비' : ''}`}${x.why ? `<br><span class="muted">⏱ 좋은 시간 없음: ${esc(x.why)}</span>` : ''}${earlyBack(x) ? `<br><span style="color:var(--warn)">⏰ ${earlyBack(x).hr}시쯤부터 나빠짐 — 일찍 귀항할 수 있어요(예보)</span>` : ''}${swellHint(x) ? `<br><span style="color:var(--warn)">🌊 너울 의심 — 바람 약해도 파고 ${swellHint(x).wave.toFixed(1)}m, 물가 조심</span>` : ''}</small></div>
+    <span class="small ${x.g}">${hzIcon(x)}${x.s == null ? '' : /^조건 충족 없음/.test(x.best) ? '—' : x.best.slice(0, 5)}</span><span class="pill ${x.g}">${x.s ?? '—'}</span></div>`).join('');
   document.querySelectorAll('#regions .rrow').forEach(el => el.onclick = () => showDetail(results.list[+el.dataset.i]));
   drawPins();
   if ($('solBox') && !$('solBox').closest('[data-view]').hidden) renderSolunar();
@@ -90,7 +99,7 @@ function showDetail(x) {
   d.innerHTML = `<h2>${esc(x.r.name)} <small>${esc(x.r.prov)} · ${esc(x.r.sea)} · ${x.day || ''}</small></h2>
     <dl><dt>출조 지수</dt><dd class="${x.g}"><b>${x.s ?? '—'} ${x.g}</b></dd><dt>기상특보</dt><dd><b style="color:var(--warn)">미반영</b> · <a href="https://www.weather.go.kr/w/special-report/overall.do" target="_blank" rel="noopener">기상청에서 확인 ↗</a></dd><dt>최대 풍속</dt><dd>${x.wind != null ? x.wind.toFixed(1) + ' m/s' : '—'}</dd>
     <dt>최대 파고</dt><dd>${x.wave != null ? x.wave.toFixed(1) + ' m' : '—'}</dd><dt>비</dt><dd>${x.rain >= 0 ? `있음 (최대 ${x.rain}mm/h)` : '없음'}</dd>
-    <dt>수온</dt><dd>${sst ? `${sst.sst.toFixed(1)} ℃ · ${K.tempAdvice(sst.sst).label}<br><small>잘 무는 어종: ${K.tempAdvice(sst.sst).best.join(' · ') || '—'}</small>` : '—'}</dd><dt>최적 시간</dt><dd>${esc(x.best || '—')}</dd><dt>물때</dt><dd>${esc(mulText(x.r.sea === '서해' ? 7 : 8))}</dd></dl>
+    <dt>수온</dt><dd>${sst ? `${sst.sst.toFixed(1)} ℃ · ${K.tempAdvice(sst.sst).label}<br><small>잘 무는 어종: ${K.tempAdvice(sst.sst).best.join(' · ') || '—'}</small>` : '—'}</dd><dt>최적 시간</dt><dd>${esc(x.best || '—')}${x.why ? `<br><small>${esc(x.why)}</small>` : ''}</dd><dt>물때</dt><dd>${esc(mulText(x.r.sea === '서해' ? 7 : 8))}</dd></dl>
     ${earlyBack(x) ? `<div class="small" style="color:var(--warn)"><b>⏰ 점심 전 귀항 가능성(예보)</b> ${esc(earlyTxt(earlyBack(x)))}. 선장님·해경 판단을 따르세요.</div>` : ''}
     ${swellHint(x) ? `<div class="small" style="color:var(--warn)"><b>🌊 너울 의심</b> ${esc(swellTxt(swellHint(x)))}.</div>` : ''}
     <div class="hours">${hrs.map(h => `<div class="${(h.wind ?? 99) <= 5 && (h.wave ?? 9) < 1 ? 'good' : ''}"><b>${h.hr}시</b><br>${(h.wind ?? 0).toFixed(0)}m/s<br>${h.wave != null ? h.wave.toFixed(1) + 'm' : '—'}</div>`).join('')}</div>
@@ -145,7 +154,7 @@ async function refresh() {
   $('updated').textContent = '예보 받는 중…';
   try {
     const out = await fetchAll(list);
-    results = { at: Date.now(), list: out.map(x => ({ r: x.r, s: x.s, g: x.g, day: x.day, wind: x.wind, wave: x.wave, rain: x.rain, best: x.best, hours: x.hours.map(h => ({ ...h, t: undefined })) })) };
+    results = { at: Date.now(), list: out.map(x => ({ r: x.r, s: x.s, g: x.g, day: x.day, wind: x.wind, wave: x.wave, rain: x.rain, best: x.best, why: x.why, hours: x.hours.map(h => ({ ...h, t: undefined })) })) };
     results.list.forEach(x => x.hours.forEach(h => h.t = new Date(`${h.day}T${String(h.hr).padStart(2, '0')}:00:00`)));
     ls.set('m.cache', results);
   } catch (e) {
