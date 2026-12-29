@@ -194,6 +194,12 @@
       ['mermaid', '물결이: 낚싯줄이나 씻어도 안 지는 더러운 비닐은 일반 쓰레기야. 모르겠으면 동네 안내를 봐.'],
       ['ok', '물결이: 주운 조각이 새 물건이 될 수 있어! 다섯째 약속까지 다 지켰네. 시즌 6 끝, 고마워!']],
       '비우고 → 헹구고 → 붙은 것 떼고 → 종류대로 나눠요. 버리는 방법은 사는 곳마다 조금씩 달라요.', 'recycle', '♻️ 비우고 헹구고 떼고 나누기', '물건에 뜬 표시(💧 남은 물 · 🟤 묻은 것 · 🏷️ 붙은 것)를 보고 먼저 손질한 다음 알맞은 통에 넣어요. 10개를 정리해요. 실수 4번이면 끝! (숫자 키 1~9도 돼요)'],
+    ['칼과 도마부터 나눠요', [
+      ['fish', '새봄: 오늘 잡은 우럭이랑 상추랑, 이 도마에 한꺼번에 썰면 되겠다!'],
+      ['mermaid', '물결이: 잠깐! 생선을 만진 칼과 도마에는 눈에 안 보이는 세균이 남을 수 있어. 상추로 옮겨 가면 배가 아파.'],
+      ['clean', '바로: 그럼 채소부터 썰고 생선은 나중에! 순서가 바뀔 땐 손이랑 칼이랑 도마를 씻으면 되지?'],
+      ['ok', '물결이: 맞아! 생선은 수돗물을 틀어 흐르는 물에 씻고, 썰기 전까지는 냉장고에. 시즌 7 첫째 약속!']],
+      '바로 먹을 채소·과일을 먼저 썰고, 생선은 나중에. 순서가 바뀌면 손·칼·도마를 씻어요. 생선은 흐르는 수돗물에!', 'board7', '🔪 안전한 도마 순서', '앞에 놓인 재료 3개 가운데 무엇부터 썰지 골라요. 날생선·조개를 썬 뒤 바로 먹을 재료를 썰려면 먼저 🧼 씻기! 생선은 밖에 오래 두면 안 돼요(⏳). 씻기를 아껴 12개를 모두 썰어요. (숫자 키 1~3, 스페이스는 씻기)'],
   ];
   // 시즌 표: [시즌 이름, 시작 화(0부터), 끝(미포함), 배지 그림, 배지 이름, 완주 문구]
   const SEASONS = [
@@ -203,6 +209,7 @@
     ['하늘과 바다 일기예보', 15, 20, '🌤️🌊', '바다 날씨 박사', '풍속·파고·특보 읽기부터 바다 날씨에 맞춘 안전한 출조 계획까지 배웠어요.'],
     ['가족 바다 나들이', 20, 25, '👨‍👩‍👧🎣', '가족 낚시 대장', '멀미 줄이기부터 가족이 함께 안전하고 즐겁게 바다를 즐기는 법까지 배웠어요.'],
     ['작은 조각 큰 바다', 25, 30, '🧩🌏', '바다 조각 지킴이', '플라스틱이 부서져 미세플라스틱이 되는 과정과, 바다 쓰레기를 줄이는 방법을 배웠어요.'],
+    ['안전한 바다 밥상', 30, 35, '🐟🍽️', '바다 밥상 지킴이', '잡은 물고기를 깨끗하고 안전하게 손질하고 익혀 나누는 법을 배웠어요.'],
   ];
   const seasonOf = i => Math.max(0, SEASONS.findIndex(s => i >= s[1] && i < s[2]));
 
@@ -1255,7 +1262,43 @@
     addEventListener('keydown', kd); draw();
     return () => { on = false; clearTimeout(tm); removeEventListener('keydown', kd); };
   }
-  const GAMES = { recycle: gRecycle, team: gTeam, foam: gFoam, line: gLine, micro: gMicro, litter: gLitter, cool: gCool, warm: gWarm, vest: gVest, seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
+  /* 31화 게임 — 도마 순서 정하기. 앞의 재료 3개 중 하나를 골라 썰어요. 날것(생선·조개)을 썰면 손·칼·도마가 더러워지고, 그대로 바로 먹을 재료를 썰면 실수.
+     날것은 앞에 놓인 뒤 4번 안에 썰지 않으면 상해요. 가장 적은 씻기 횟수는 앱이 미리 풀어 보고 별을 정해요. */
+  const B7 = { FRESH: 4, HAND: 3 };
+  function b7Step(q, st, k) { // st: { hand:[[번호, 나이]], next, dirty } → 썰고 난 상태와 실수
+    const hand = st.hand.map(h => h.slice()), [id] = hand.splice(k, 1)[0], raw = q[id][2]; let spoil = 0;
+    hand.forEach(h => { h[1]++; }); for (let i = hand.length - 1; i >= 0; i--) if (q[hand[i][0]][2] && hand[i][1] >= B7.FRESH) { hand.splice(i, 1); spoil++; }
+    let next = st.next; while (hand.length < B7.HAND && next < q.length) hand.push([next++, 0]);
+    return { hand, next, dirty: st.dirty || raw, cross: !raw && st.dirty, spoil }; }
+  const b7Start = q => ({ hand: q.slice(0, B7.HAND).map((_, i) => [i, 0]), next: Math.min(B7.HAND, q.length), dirty: false });
+  function b7Solve(q) { const memo = new Map();   // 실수 없이 끝내는 가장 적은 씻기 횟수(안 되면 Infinity)
+    const go = st => { if (!st.hand.length) return 0; const key = st.hand.map(h => h.join(':')).join(',') + '|' + st.dirty; if (memo.has(key)) return memo.get(key); let best = Infinity;
+      st.hand.forEach((h, k) => { const wash = st.dirty && !q[h[0]][2], n = b7Step(q, wash ? { ...st, dirty: false } : st, k); if (n.spoil) return; best = Math.min(best, (wash ? 1 : 0) + go(n)); });
+      memo.set(key, best); return best; };
+    return go(b7Start(q)); }
+  function gBoard7(el, done) {
+    const RAW = [['🐟', '우럭'], ['🐠', '참돔'], ['🦑', '오징어'], ['🐚', '조개'], ['🐙', '문어']], RDY = [['🥬', '상추'], ['🥒', '오이'], ['🍅', '토마토'], ['🍎', '사과'], ['🍋', '레몬'], ['🥕', '당근 스틱'], ['🍐', '배']];
+    let Q, need; do { Q = shuffle(shuffle(RAW).slice(0, 5).map(a => [a[0], a[1], true]).concat(shuffle(RDY).map(a => [a[0], a[1], false]))); need = b7Solve(Q); } while (need < 2 || need > 3);
+    let on = true, st = b7Start(Q), wash = 0, miss = 0, cut = 0, say = '바로 먹을 것부터? 생선부터? 순서를 정해요.', tm = 0, lock = false;
+    const end = () => { lock = true; const extra = wash - need, s = miss === 0 && extra <= 0 ? 3 : miss <= 1 && extra <= 1 ? 2 : 1; done(s, `재료를 모두 썰었어요! 씻기 ${wash}번(가장 적게는 ${need}번) · 실수 ${miss}번. 채소 먼저, 생선은 나중에!`); };
+    function pick7(k) { if (!on || lock || !st.hand[k]) return; const it = Q[st.hand[k][0]], n = b7Step(Q, st, k); cut++; miss += (n.cross ? 1 : 0) + n.spoil;
+      say = n.cross ? `앗! 생선을 만진 도마에 ${it[1]}을(를) 썰었어요. 먼저 씻어야 해요.` : n.spoil ? '생선을 밖에 너무 오래 두었어요. 바로 썰지 않을 땐 냉장고에!' : it[2] ? `${it[1]} 손질 끝! 이제 손·칼·도마에 묻었어요.` : `${it[1]} 싹둑! 깨끗해요.`;
+      st = { hand: n.hand, next: n.next, dirty: n.dirty }; if (n.cross || n.spoil) bad(); else beep(620, .1); draw();
+      if (miss >= 3) { lock = true; tm = setTimeout(() => { if (on) done(0, '실수가 3번이에요. 날생선을 썬 뒤 바로 먹을 재료를 썰려면 꼭 씻고, ⏳ 표시가 급한 생선도 챙겨요. 다시 도전!'); }, 1000); }
+      else if (!st.hand.length) { lock = true; tm = setTimeout(() => { if (on) { good(); end(); } }, 700); } }
+    function doWash() { if (!on || lock) return; if (!st.dirty) { say = '이미 깨끗해요. 물도 아껴요!'; return draw(); } st = { ...st, dirty: false }; wash++; good(); say = '뽀득뽀득! 손·칼·도마가 깨끗해졌어요.'; draw(); }
+    function draw() {
+      el.innerHTML = `<div class="hud"><span>🔪 ${Math.min(cut, Q.length)} / ${Q.length}</span><span>🧼 씻기 ${wash}</span><span>❌ 실수 ${miss} / 3</span></div>
+        <div class="sbox" style="background:#0E2236"><div style="display:flex;gap:10px;align-items:center;justify-content:center;padding:10px;border-radius:14px;background:${st.dirty ? '#5A2E22' : '#1F4A3A'}" data-board="${st.dirty ? 'dirty' : 'clean'}"><span style="font-size:34px">${st.dirty ? '🦠' : '✨'}</span><b>${st.dirty ? '도마·칼·손에 생선이 묻었어요' : '도마·칼·손이 깨끗해요'}</b></div>
+        <div style="text-align:center;min-height:42px" class="muted" data-say aria-live="polite">${esc(say)}</div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${st.hand.map((h, k) => { const it = Q[h[0]], left = B7.FRESH - h[1]; return `<button type="button" class="sbtn ghost" data-pick="${k}" style="min-height:104px;padding:8px 2px"><div style="font-size:34px;line-height:1.1">${it[0]}</div>${esc(it[1])}<div style="font-size:12px;font-weight:700;color:${it[2] ? (left <= 1 ? '#FF9A6B' : '#8FD8F2') : '#6FD3A4'}">${it[2] ? `날것 ⏳${left}` : '바로 먹어요'}</div></button>`; }).join('')}</div>
+        <button type="button" class="sbtn" data-wash style="min-height:50px">🧼 손·칼·도마 씻기</button></div>`;
+      el.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => pick7(+b.dataset.pick)); el.querySelector('[data-wash]').onclick = doWash; }
+    const kd = e => { if (e.key >= '1' && e.key <= '3') pick7(+e.key - 1); else if (e.code === 'Space') { e.preventDefault(); doWash(); } };
+    addEventListener('keydown', kd); draw();
+    return () => { on = false; clearTimeout(tm); removeEventListener('keydown', kd); };
+  }
+  const GAMES = { board7: gBoard7, recycle: gRecycle, team: gTeam, foam: gFoam, line: gLine, micro: gMicro, litter: gLitter, cool: gCool, warm: gWarm, vest: gVest, seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
 
   /* ---------- 화면 ---------- */
   function view(el, opts) {

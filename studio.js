@@ -781,8 +781,22 @@
 
     /* ───────── 💬 웹툰 ───────── */
     const toon = { panels: null, sel: 0 };
+    /* 웹툰 칸 저장(허락 2026-11-14 다듬기): 그리던 칸·말풍선을 이 기기 IndexedDB(sea-toon)에만 두었다가, 다시 열면 이어서 그림. 서버로 보내지 않음 */
+    const TDB = { open: () => new Promise((res, rej) => { const r = indexedDB.open('sea-toon', 1); r.onupgradeneeded = () => r.result.createObjectStore('draft'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }),
+      async run(mode, f) { const db = await this.open(); try { return await new Promise((res, rej) => { const tx = db.transaction('draft', mode), q = f(tx.objectStore('draft')); tx.oncomplete = () => res(q && q.result); tx.onerror = tx.onabort = () => rej(tx.error); }); } finally { db.close(); } } };
+    let toonT = 0, toonJob = Promise.resolve();
+    const png = cv => new Promise(r => cv.toBlob(r, 'image/png'));
+    const toonNote = s => { const n = el.querySelector('#tn-save'); if (n) n.textContent = s; };
+    function toonSave() { toonJob = toonJob.then(async () => { const list = toon.panels; if (!list) return;
+        const panels = await Promise.all(list.map(async p => ({ w: p.w, h: p.h, half: p.half, dirty: p.dirty, bubs: p.bubs.map(b => ({ ...b })), img: await png(p.cv) })));
+        await TDB.run('readwrite', st => st.put({ at: Date.now(), sel: toon.sel, panels }, 'now')); toonNote('💾 이 기기에 저장됨'); }).catch(() => toonNote('저장하지 못했어요 — PNG로 내려받아 두세요.')); return toonJob; }
+    const toonTouch = () => { toonNote('저장하는 중…'); clearTimeout(toonT); toonT = setTimeout(toonSave, 700); };
+    async function toonLoad() { try { const d = await TDB.run('readonly', st => st.get('now')); if (!d || !Array.isArray(d.panels) || !d.panels.length) return false;
+        const list = []; for (const x of d.panels.slice(0, 10)) { const p = panel(x.w, x.h, x.half), bm = await createImageBitmap(x.img); p.cv.getContext('2d').drawImage(bm, 0, 0); p.bubs = (x.bubs || []).map(b => ({ k: b.k, t: String(b.t), x: +b.x, y: +b.y })); p.dirty = !!x.dirty; list.push(p); }
+        toon.panels = list; toon.sel = clamp(d.sel | 0, 0, list.length - 1); return true; } catch (e) { return false; } }
     function toonView(body) {
-      if (!toon.panels) toonLayout(3);
+      if (!toon.panels) { body.innerHTML = '<div class="tip">지난번 웹툰을 찾는 중…</div>'; toon.loading = toon.loading || toonLoad();
+        toon.loading.then(ok => { if (!toon.panels) toonLayout(3); if (body.isConnected && ui.tool === 'toon') { toonView(body); if (ok) toonNote('📖 지난번 웹툰을 이어서 그려요.'); } }); return; }
       body.innerHTML = `<div class="wrap"><div class="toon" id="tn"></div>
         <div class="side"><div class="row"><b style="font-size:13px">칸 나누기</b><button class="bt" data-lay="1">1칸</button><button class="bt" data-lay="2">2칸</button><button class="bt" data-lay="3">3칸</button><button class="bt" data-lay="4">4칸(가로 2)</button><button class="bt" data-padd>＋ 칸</button></div>
           <div class="row">${['pen', 'marker', 'water', 'eraser'].map(k => `<button class="bt" data-br="${k}" aria-pressed="${ui.brush === k}">${BRUSH[k]}</button>`).join('')}</div>
@@ -791,38 +805,38 @@
           <div><b style="font-size:13px">말풍선</b><div class="row"><input id="tn-txt" placeholder="대사 입력" maxlength="60" style="flex:1"></div><div class="row"><button class="bt" data-bub="say">💬 말</button><button class="bt" data-bub="think">💭 생각</button><button class="bt" data-bub="shout">💥 외침</button><button class="bt" data-bub="box">📝 해설</button></div></div>
           <div><b style="font-size:13px">효과</b><div class="row"><button class="bt" data-fx="focus">🎯 집중선</button><button class="bt" data-fx="speed">💨 속도선</button><button class="bt" data-fx="spark">✨ 반짝</button><button class="bt" data-fx="tone">▒ 스크린톤</button><button class="bt" data-fx="paste">🖌 캔버스 그림 넣기</button></div></div>
           <div class="row"><button class="bt" data-pclr>🧽 이 칸 지우기</button><button class="bt pri" data-exp>⬇ 세로 웹툰 PNG</button><button class="bt" data-keep>🖼 전시관</button></div>
-          <div class="tip">칸을 눌러 고른 뒤 그려요. 말풍선은 끌어서 옮기고, 두 번 누르면 지워져요. 웹툰은 이 화면에서만 기억해요(앱을 닫기 전에 PNG로 저장하세요).</div></div></div>`;
+          <div class="tip">칸을 눌러 고른 뒤 그려요. 말풍선은 끌어서 옮기고, 두 번 누르면 지워져요. 그리던 웹툰은 이 기기에만 저절로 저장되고, 다시 열면 이어서 그릴 수 있어요. 오래 두고 싶은 작품은 PNG로도 받아 두세요.</div><div class="tip" id="tn-save" aria-live="polite"></div></div></div>`;
       const host = body.querySelector('#tn'), q = s => body.querySelector(s);
       function draw() {
         host.innerHTML = toon.panels.map((p, i) => `<div class="panel${i === toon.sel ? ' on' : ''}" data-p="${i}" style="aspect-ratio:${p.w}/${p.h};${p.half ? 'width:calc(50% - 5px);max-width:255px' : ''}"><canvas width="${p.w}" height="${p.h}"></canvas>${p.bubs.map((b, j) => `<div class="bub ${b.k === 'say' ? '' : b.k}" data-b="${j}" style="left:${b.x * 100}%;top:${b.y * 100}%">${esc(b.t)}</div>`).join('')}</div>`).join('');
         // 4칸 레이아웃: 가로 두 칸을 한 줄에
         host.querySelectorAll('.panel').forEach((el2, i) => {
           const p = toon.panels[i], c = el2.querySelector('canvas'); c.getContext('2d').drawImage(p.cv, 0, 0);
-          el2.onpointerdown = e => { if (e.target.closest('.bub')) return; if (toon.sel !== i) { toon.sel = i; draw(); return; } cap(c, e); const r = c.getBoundingClientRect(), pt = ev => [(ev.clientX - r.left) / r.width * p.w, (ev.clientY - r.top) / r.height * p.h, 0.5]; let last = pt(e); const G = p.cv.getContext('2d'), cg = c.getContext('2d');
+          el2.onpointerdown = e => { if (e.target.closest('.bub')) return; if (toon.sel !== i) { toon.sel = i; draw(); return; } cap(c, e); const r = c.getBoundingClientRect(), pt = ev => [(ev.clientX - r.left) / r.width * p.w, (ev.clientY - r.top) / r.height * p.h, 0.5]; p.dirty = true; let last = pt(e); const G = p.cv.getContext('2d'), cg = c.getContext('2d');
             seg(G, ui.brush, ui.color, ui.size, last, last); cg.clearRect(0, 0, p.w, p.h); cg.drawImage(p.cv, 0, 0);
             c.onpointermove = ev => { coal(ev).forEach(x => { const q2 = pt(x); seg(G, ui.brush, ui.color, ui.size, last, q2); last = q2; }); cg.clearRect(0, 0, p.w, p.h); cg.drawImage(p.cv, 0, 0); };
-            c.onpointerup = c.onpointercancel = () => { c.onpointermove = null; }; };
+            c.onpointerup = c.onpointercancel = () => { c.onpointermove = null; toonTouch(); }; };
           el2.querySelectorAll('.bub').forEach(bn => {
             const b = p.bubs[+bn.dataset.b];
-            bn.onpointerdown = e => { e.stopPropagation(); cap(bn, e); const r = el2.getBoundingClientRect(); bn.onpointermove = ev => { b.x = clamp((ev.clientX - r.left) / r.width, 0.05, 0.95); b.y = clamp((ev.clientY - r.top) / r.height, 0.05, 0.95); bn.style.left = b.x * 100 + '%'; bn.style.top = b.y * 100 + '%'; }; bn.onpointerup = () => { bn.onpointermove = null; }; };
-            bn.ondblclick = () => { p.bubs.splice(+bn.dataset.b, 1); draw(); };
+            bn.onpointerdown = e => { e.stopPropagation(); cap(bn, e); const r = el2.getBoundingClientRect(); bn.onpointermove = ev => { b.x = clamp((ev.clientX - r.left) / r.width, 0.05, 0.95); b.y = clamp((ev.clientY - r.top) / r.height, 0.05, 0.95); bn.style.left = b.x * 100 + '%'; bn.style.top = b.y * 100 + '%'; }; bn.onpointerup = () => { bn.onpointermove = null; toonTouch(); }; };
+            bn.ondblclick = () => { p.bubs.splice(+bn.dataset.b, 1); draw(); toonTouch(); };
           });
         });
       }
-      body.querySelectorAll('[data-lay]').forEach(b => b.onclick = () => { if (toon.panels.some(p => p.dirty) && !confirm('칸을 다시 나누면 지금 웹툰이 지워져요. 계속할까요?')) return; toonLayout(+b.dataset.lay); draw(); });
-      q('[data-padd]').onclick = () => { if (toon.panels.length >= 10) return; toon.panels.push(panel(800, 600)); toon.sel = toon.panels.length - 1; draw(); };
+      body.querySelectorAll('[data-lay]').forEach(b => b.onclick = () => { if (toon.panels.some(p => p.dirty) && !confirm('칸을 다시 나누면 지금 웹툰이 지워져요. 계속할까요?')) return; toonLayout(+b.dataset.lay); draw(); toonTouch(); });
+      q('[data-padd]').onclick = () => { if (toon.panels.length >= 10) return; toon.panels.push(panel(800, 600)); toon.sel = toon.panels.length - 1; draw(); toonTouch(); };
       body.querySelectorAll('[data-br]').forEach(b => b.onclick = () => { ui.brush = b.dataset.br; save(); body.querySelectorAll('[data-br]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
       body.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { ui.color = b.dataset.c; if (ui.brush === 'eraser') ui.brush = 'pen'; save(); body.querySelectorAll('[data-c]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
       q('#tn-sz').oninput = e => { ui.size = +e.target.value; save(); };
-      body.querySelectorAll('[data-bub]').forEach(b => b.onclick = () => { const t = q('#tn-txt').value.trim() || ({ say: '안녕!', think: '오늘은 잡힐까…', shout: '왔다!!', box: '그날 아침, 항구에서' })[b.dataset.bub]; const p = toon.panels[toon.sel]; p.bubs.push({ k: b.dataset.bub, t, x: 0.5, y: 0.22 }); p.dirty = true; q('#tn-txt').value = ''; draw(); });
+      body.querySelectorAll('[data-bub]').forEach(b => b.onclick = () => { const t = q('#tn-txt').value.trim() || ({ say: '안녕!', think: '오늘은 잡힐까…', shout: '왔다!!', box: '그날 아침, 항구에서' })[b.dataset.bub]; const p = toon.panels[toon.sel]; p.bubs.push({ k: b.dataset.bub, t, x: 0.5, y: 0.22 }); p.dirty = true; q('#tn-txt').value = ''; draw(); toonTouch(); });
       body.querySelectorAll('[data-fx]').forEach(b => b.onclick = () => { const p = toon.panels[toon.sel], G = p.cv.getContext('2d'), W = p.w, H = p.h; p.dirty = true; G.save();
         if (b.dataset.fx === 'focus') { G.fillStyle = '#111'; for (let i = 0; i < 90; i++) { const a = Math.random() * 6.283, r0 = Math.min(W, H) * (0.28 + Math.random() * 0.12), r1 = Math.hypot(W, H), w = 0.004 + Math.random() * 0.01; G.beginPath(); G.moveTo(W / 2 + Math.cos(a) * r0, H / 2 + Math.sin(a) * r0); G.lineTo(W / 2 + Math.cos(a - w) * r1, H / 2 + Math.sin(a - w) * r1); G.lineTo(W / 2 + Math.cos(a + w) * r1, H / 2 + Math.sin(a + w) * r1); G.fill(); } }
         else if (b.dataset.fx === 'speed') { G.strokeStyle = '#111'; for (let i = 0; i < 40; i++) { const y = Math.random() * H, x = Math.random() * W * 0.5; G.lineWidth = 1 + Math.random() * 3; G.beginPath(); G.moveTo(x, y); G.lineTo(x + W * (0.3 + Math.random() * 0.5), y); G.stroke(); } }
         else if (b.dataset.fx === 'spark') { G.fillStyle = '#F5C547'; G.strokeStyle = '#111'; G.lineWidth = 2; for (let i = 0; i < 8; i++) { const x = Math.random() * W, y = Math.random() * H, r = 10 + Math.random() * 22; G.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, rr = k % 2 ? r * 0.35 : r; G.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } G.closePath(); G.fill(); G.stroke(); } }
         else if (b.dataset.fx === 'tone') { G.globalCompositeOperation = 'destination-over'; G.fillStyle = '#999'; for (let y = 0; y < H; y += 8) for (let x = (y / 8 % 2) * 4; x < W; x += 8) { G.beginPath(); G.arc(x, y, 1.6, 0, 6.283); G.fill(); } }
         else if (b.dataset.fx === 'paste') { const f = flatten({ noBg: !hasDrawing() ? false : true }), s = Math.min(W, H) * 0.9; G.drawImage(f, (W - s) / 2, (H - s) / 2, s, s); }
-        G.restore(); draw(); });
-      q('[data-pclr]').onclick = () => { const p = toon.panels[toon.sel]; p.cv = blank(p.w, p.h); p.bubs = []; draw(); };
+        G.restore(); draw(); toonTouch(); });
+      q('[data-pclr]').onclick = () => { const p = toon.panels[toon.sel]; p.cv = blank(p.w, p.h); p.bubs = []; p.dirty = false; draw(); toonTouch(); };
       function exportCv() {
         const W = 800, gap = 40, rows = []; for (let i = 0; i < toon.panels.length; i++) { const p = toon.panels[i]; if (p.half && toon.panels[i + 1] && toon.panels[i + 1].half) { rows.push([p, toon.panels[i + 1]]); i++; } else rows.push([p]); }
         const hs = rows.map(r => r.length === 2 ? (W - gap) / 2 * r[0].h / r[0].w : W * r[0].h / r[0].w), H = hs.reduce((a, b) => a + b + gap, gap);
