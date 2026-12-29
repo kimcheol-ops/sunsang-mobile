@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>낚시용품 추천 · 후기</title>
+<style>
+  html, body { margin: 0; background: #15191E; color: #E6EAEE; font: 14px/1.5 'Malgun Gothic', 'Noto Sans KR', 'Apple SD Gothic Neo', sans-serif; color-scheme: dark; }
+  * { box-sizing: border-box; } [hidden] { display: none !important; } a { color: inherit; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 12px max(12px, env(safe-area-inset-right, 0px)) 28px max(12px, env(safe-area-inset-left, 0px)); display: grid; gap: 12px; }
+  h1 { font-size: 17px; margin: 0; } h2 { font-size: 15px; margin: 4px 0 0; } .dim { color: #A9B4BE; font-size: 12.5px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips button, .btn { min-height: 40px; border: 1px solid #35505F; border-radius: 10px; background: #1B2A38; color: #fff; font: 600 13.5px inherit; font-family: inherit; cursor: pointer; padding: 6px 12px; text-decoration: none; display: inline-flex; align-items: center; }
+  .chips button[aria-pressed=true] { background: #1E6F82; border-color: #7FD3F0; } button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #7FD3F0; outline-offset: 1px; }
+  .btn.main { background: #2E5F86; border-color: #5B9BC9; }
+  form { display: flex; gap: 6px; } input { flex: 1; min-width: 0; min-height: 40px; border-radius: 10px; border: 1px solid #35505F; background: #0F1419; color: #fff; font: 14px inherit; font-family: inherit; padding: 0 12px; }
+  .box { background: #1D242C; border: 1px solid #2C343D; border-radius: 12px; padding: 12px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+  .note { background: #2A2412; border: 1px solid #5A4A1E; color: #F5C46B; border-radius: 10px; padding: 8px 11px; font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 12px; }
+  .ph { border-radius: 10px; background: #0F1419; display: grid; place-items: center; font-size: 34px; overflow: hidden; position: relative; }
+  .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .top b { font-size: 15.5px; display: block; overflow-wrap: anywhere; }
+  .post { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 9px; text-decoration: none; padding: 6px; border-radius: 8px; background: #151B21; }
+  .post:hover { background: #22303B; } .post .ph { width: 52px; height: 52px; border-radius: 7px; font-size: 20px; }
+  .post span.t { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-size: 13.5px; line-height: 1.4; }
+  .vid .ph { width: 116px; height: 66px; } .vid { grid-template-columns: 116px minmax(0, 1fr); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div><h1>🛒 낚시용품 추천 · 후기</h1><div class="dim" id="at"></div></div>
+  <form id="f"><input id="q" type="search" placeholder="찾는 용품이나 제품 이름 (예: 갑오징어 낚싯대)" aria-label="용품 검색어"><button class="btn main" type="submit">찾기</button></form>
+  <div class="box" id="found" hidden></div>
+  <div class="chips" id="cats" role="group" aria-label="용품 종류"></div>
+  <div id="body" style="display:grid;gap:12px"></div>
+  <div class="dim" id="foot"></div>
+</div>
+<script src="today-data.js" onerror="window.TODAY_DATA=null"></script>
+<script src="gear-data.js" onerror="window.GEAR_DATA=null"></script>
+<script>
+  // 용품 추천(허락 2026-12-29): 제품 이름·후기·미리보기 그림·판매 페이지 링크. 순위·결제·제휴 수수료 없음
+  const $ = id => document.getElementById(id), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const safe = u => /^https:\/\//.test(u || '') ? u : '#';
+  const G = window.GEAR_DATA || { at: '', cats: [] }, T = window.TODAY_DATA || {}, ICON = { jukku: '🎣', bait: '⚙️', power: '🔌', batt: '🔋', egi: '🦑', tai: '🐟', line: '🧵', life: '🦺', cool: '🧊', wear: '🧥' };
+  const KEEP = 4;   // 카카오 검색 결과는 최신으로 유지해야 해서, 이보다 오래되면 후기를 보여 주지 않음
+  const e = encodeURIComponent, U = {
+    best: q => `https://www.coupang.com/np/search?q=${e(q)}&sorter=saleCountDesc`, fresh: q => `https://www.coupang.com/np/search?q=${e(q)}&sorter=latestAsc`, coupang: q => `https://www.coupang.com/np/search?q=${e(q)}`,
+    img: q => `https://search.daum.net/search?w=img&q=${e(q)}`, naver: q => `https://search.shopping.naver.com/search/all?query=${e(q)}`, blog: q => `https://search.daum.net/search?w=blog&q=${e(q + ' 사용후기')}`, yt: q => `https://www.youtube.com/results?search_query=${e(q + ' 후기')}` };
+  const btn = (u, t, main) => `<a class="btn${main ? ' main' : ''}" href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
+  const pic = (u, ic) => `<span class="ph" aria-hidden="true">${ic}${u ? `<img src="${esc(safe(u))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</span>`;
+  const age = () => { const m = /^(\d+)-(\d+)-(\d+)/.exec(G.at || ''); if (!m) return 999; const n = new Date(); return Math.round((Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) - Date.UTC(+m[1], m[2] - 1, +m[3])) / 864e5); };
+  const shopRow = q => `<div class="chips">${btn(U.best(q), '🔥 많이 산 순서로 보기', 1)}${btn(U.fresh(q), '🆕 새로 나온 순서')}${btn(U.naver(q), '네이버쇼핑')}</div>`;
+  const md = d => `${+d.slice(0, 4)}.${+d.slice(5, 7)}.${+d.slice(8, 10)}`;
+  let cur = 'jukku'; try { cur = localStorage.getItem('gear.cat') || cur; } catch (x) {}
+
+  function post(p, ic) { return `<a class="post" href="${esc(safe(p.u))}" target="_blank" rel="noopener">${pic(p.th, '📝')}<span><span class="t">${esc(p.t)}</span><span class="dim">${esc(p.by)} · ${md(p.d)}</span></span></a>`; }
+  function catHtml(c, old) {
+    const ic = ICON[c.k] || '🛒';
+    return `<div class="box"><h2>${ic} ${esc(c.n)}</h2><div><b>고를 때 기준</b> · ${esc(c.spec)}</div>${shopRow(c.q)}<div class="dim">판매량 순서와 제품 사진은 판매 사이트에서 직접 보여 줘요.</div></div>`
+      + (old ? `<div class="note">후기 자료가 ${G.at ? age() + '일 지나' : '없어'} 보여 드리지 않아요. 위 버튼으로 찾아보세요.</div>`
+        : (c.items.length ? `<h2>⭐ 여러 사람이 후기를 쓴 제품 <span class="dim">가나다순 · 순위 아님</span></h2><div class="grid">${c.items.map(p => {
+            return `<article class="box"><div class="top"><div><b>${esc(p.n)}</b><div class="dim">최근 1년 후기 ${p.cnt}곳 확인${p.ad ? ` · 협찬 표시 글 ${p.ad}개 뺌` : ''}</div></div></div>
+              ${p.posts.map(x => post(x)).join('')}<div class="chips">${btn(U.img(p.n), '🖼 제품 사진', 1)}${btn(U.coupang(p.n), '🛒 쿠팡', 1)}${btn(U.naver(p.n), '🛒 네이버쇼핑', 1)}${btn(U.blog(p.n), '📝 후기 더')}${btn(U.yt(p.n), '▶ 영상')}</div></article>`; }).join('')}</div>`
+          : '<div class="note">후기를 쓴 곳이 3곳 이상인 제품을 아직 찾지 못했어요. 위 버튼으로 찾아보세요.</div>')
+        + (c.videos.length ? `<h2>🎬 고르는 법 · 후기 영상</h2><div class="grid">${c.videos.map(v => `<a class="post vid" href="${esc(safe(v.u))}" target="_blank" rel="noopener">${pic(v.th, '▶')}<span><span class="t">${esc(v.t)}</span><span class="dim">${esc(v.by)} · ${md(v.d)}</span></span></a>`).join('')}</div>` : ''));
+  }
+  function newHtml() {
+    const L = (T.gear || []).filter(g => /^https:\/\//.test(g.url || ''));
+    return `<div class="box"><h2>🆕 제조사 신상품 · 이벤트</h2><div class="dim">제조사·수입사 공식 페이지에서 확인한 것만 (${esc(T.gearAt || T.date || '')})</div></div>`
+      + (L.length ? `<div class="grid">${L.map(g => `<a class="box" style="text-decoration:none" href="${esc(g.url)}" target="_blank" rel="noopener"><span class="dim">${esc(g.kind)} · ${esc(g.who)} · ${esc(g.when)}</span><b>${esc(g.title)}</b><span class="dim">${esc(g.note)}</span></a>`).join('')}</div>` : '<div class="note">확인된 신상품이 없어요.</div>');
+  }
+  function render() {
+    const old = age() > KEEP || age() < -1;
+    if (cur !== 'new' && !G.cats.some(c => c.k === cur)) cur = G.cats.length ? G.cats[0].k : 'new';
+    $('at').textContent = G.at ? `후기 모은 시각 ${G.at} · 매일 새로 모아요` : '후기 자료가 아직 없어요';
+    $('cats').innerHTML = [['new', '🆕 신상품'], ...G.cats.map(c => [c.k, `${ICON[c.k] || '🛒'} ${c.n}`])].map(([k, n]) => `<button type="button" data-k="${esc(k)}" aria-pressed="${k === cur}">${esc(n)}</button>`).join('');
+    const c = G.cats.find(x => x.k === cur); $('body').innerHTML = cur === 'new' || !c ? newHtml() : catHtml(c, old);
+    $('foot').innerHTML = '⚠ 직접 써 보고 고른 추천이 아니라, 후기를 쓴 블로그가 3곳 이상인 제품을 모은 거예요. <b>후기에는 광고가 섞여 있을 수 있어요.</b> 협찬 표시가 보이는 글, 판매 글, 제목이 거의 같은 글은 뺐지만 모두 걸러지지는 않아요. 값·재고·규격은 판매 페이지에서 확인하세요.<br>광고비나 판매 수수료를 받지 않고, 앱에서 결제하지 않아요. 작은 사진은 후기 글의 미리보기라 그 제품 사진이 아닐 수 있어요. 후기·미리보기: 다음(카카오) 검색, 저작권은 글쓴이에게 있어요.';
+  }
+  $('cats').onclick = ev => { const b = ev.target.closest('[data-k]'); if (!b) return; cur = b.dataset.k; try { localStorage.setItem('gear.cat', cur); } catch (x) {} render(); };
+  $('f').onsubmit = ev => { ev.preventDefault(); const q = $('q').value.trim(), box = $('found'); box.hidden = !q; if (!q) return;
+    const flat = s => s.replace(/\s/g, '').toLowerCase(), hit = G.cats.flatMap(c => c.items.map(p => ({ c, p }))).filter(x => flat(x.p.n).includes(flat(q)));
+    box.innerHTML = `<b>「${esc(q)}」 찾기</b>${hit.length ? `<div class="chips">${hit.slice(0, 6).map(x => `<button type="button" data-k="${esc(x.c.k)}">${esc(x.p.n)} — ${esc(x.c.n)}</button>`).join('')}</div>` : ''}${shopRow(q)}<div class="chips">${btn(U.blog(q), '📝 블로그 후기')}${btn(U.yt(q), '▶ 후기 영상')}</div>`; };
+  $('found').onclick = ev => { const b = ev.target.closest('[data-k]'); if (b) { cur = b.dataset.k; render(); $('cats').scrollIntoView(); } };
+  render();
+  // PC: 링크는 앱 밖 브라우저로
+  document.addEventListener('click', ev => { const a = ev.target.closest('a[target=_blank]'); if (a && window.chrome && window.chrome.webview) { ev.preventDefault(); window.chrome.webview.postMessage({ type: 'open', url: a.href }); } });
+  try { window.chrome.webview.postMessage({ type: 'ready' }); } catch (x) {}
+</script>
+</body>
+</html>
