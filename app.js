@@ -4,7 +4,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const VERSION = '12.21-mobile';
+const VERSION = '12.22-mobile';
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
              set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
@@ -754,11 +754,15 @@ function renderEvents() {
   const nW = all.filter(x => x.near).length, nK = all.filter(x => x.e.start <= wkE && x.e.end >= wkS).length;
   $('evFilter').innerHTML = [['all', `전체 ${all.length}`], ['watch', `⭐ 내 감시 지역 근처 ${nW}`], ['weekend', `🗓 이번 주말(${md(wkS)}~${md(wkE)}) ${nK}`]]
     .map(([k, n]) => `<button class="chip" data-evf="${k}" aria-pressed="${k === mode}">${n}</button>`).join('');
+  // 소식이 오늘 것이 아니면 알림 띠, 날짜가 지난 지수는 흐리게
+  const age = T.date ? -day(T.date) : 0, oldScore = !!T.scoreDay && T.scoreDay < today;
+  $('evStale').hidden = age < 1;
+  $('evStale').innerHTML = age < 1 ? '' : `<b>📅 ${age === 1 ? '어제' : age + '일 전'}(${md(T.date)}) 모은 소식이에요.</b> 새 행사가 빠져 있을 수 있어요.`;
   $('evSub').textContent = `${T.date} 기준 · ${myPos ? '가까운 순' : '진행 중 먼저'} · ${evs.length}곳`;
   // 주말 추천 코스: 오늘의 바다 소식의 코스 중 주말에 열리는 행사와 엮인 것(출조 지수는 오늘 계산값 — 주말 당일 예보를 다시 확인)
   const wk = mode === 'weekend' ? (T.picks || []).map(p => ({ p, x: all.find(x => x.e.id === p.event) })).filter(o => o.x && o.x.e.start <= wkE && o.x.e.end >= wkS) : [];
   $('evCourse').hidden = !wk.length;
-  $('evCourse').innerHTML = wk.length ? `<b>🗓 이번 주말 코스</b>${wk.map(({ p }) => { const s = T.scores && T.scores[p.region]; return `<div class="rrow" style="display:block"><b>🎣 ${esc(p.title)}</b>${s ? ` <span class="small">지수 ${s[0]} ${esc(s[1])}</span>` : ''}<div class="small muted">${esc(p.why)}</div></div>`; }).join('')}<div class="small muted">지수는 ${esc(T.scoreDay || T.date)} 계산값이고 <b>특보 미반영</b>이에요. 주말 아침 예보와 <a href="https://www.weather.go.kr/w/special-report/overall.do" target="_blank" rel="noopener">기상청 특보 ↗</a>를 다시 확인하세요.</div>` : '';
+  $('evCourse').innerHTML = wk.length ? `<b>🗓 이번 주말 코스</b>${wk.map(({ p }) => { const s = T.scores && T.scores[p.region]; return `<div class="rrow" style="display:block"><b>🎣 ${esc(p.title)}</b>${s ? ` <span class="small"${oldScore ? ' style="opacity:.5"' : ''}>지수 ${s[0]} ${esc(s[1])}${oldScore ? ' (지난 예보)' : ''}</span>` : ''}<div class="small muted">${esc(p.why)}</div></div>`; }).join('')}<div class="small muted">지수는 ${esc(T.scoreDay || T.date)} 계산값이고 <b>특보 미반영</b>이에요. 주말 아침 예보와 <a href="https://www.weather.go.kr/w/special-report/overall.do" target="_blank" rel="noopener">기상청 특보 ↗</a>를 다시 확인하세요.</div>` : '';
   if (!evs.length) { $('evRow').innerHTML = `<div class="small muted">${mode === 'watch' ? '감시 지역 60km 안에 이번 행사가 없어요. 「더보기 → 감시 지역」에서 지역을 바꿀 수 있어요.' : '이번 주말에 열리는 행사가 없어요.'}</div>`; return; }
   $('evRow').innerHTML = evs.map(({ e, live, long, km, pick }) => {
     const tag = live ? (long ? '상설' : '진행 중') : `D-${day(e.start)}`;

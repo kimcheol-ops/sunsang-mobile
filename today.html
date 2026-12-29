@@ -48,6 +48,8 @@
   .ev .body { padding: 9px 10px; display: grid; gap: 5px; align-content: start; }
   .ev .body b { font-size: 13.5px; }
   .per { font-size: 12px; color: var(--muted); } .per b { color: var(--ok); font-weight: 700; } .per.soon b { color: var(--accent); } .per.last b { color: var(--warn); } .per.end b { color: var(--dim); }
+  .stale { background: #F5C46B; color: #2A1E00; border-radius: 8px; padding: 9px 12px; font-size: 13.5px; line-height: 1.5; }
+  .oldscore .score { opacity: .45; filter: grayscale(1); } .oldscore .score::after { content: ' · 지난 예보'; font-weight: 400; }
   .near { font-size: 12px; } .near .score { font: 700 11.5px Consolas, monospace; padding: 0 5px; border-radius: 4px; }
   .foot { color: var(--dim); font-size: 11px; line-height: 1.6; }
   @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
@@ -61,6 +63,7 @@
     <div class="chips" id="tagChips"></div>
     <span class="src" id="src"></span>
   </header>
+  <div class="stale" id="stale" role="status" hidden></div>
 
   <div class="grid">
     <section class="card" aria-labelledby="hCatch">
@@ -156,9 +159,11 @@ const inSea = region => state.sea === '전체' || seaOf(region) === state.sea;
 const dshort = s => `${+s.slice(5, 7)}/${+s.slice(8, 10)}`;
 // 기간: "11/6(금) ~ 11/8(일) · 3일간" + 상태 "진행 중 · 2일 남음 / 오늘 마감 / D-14 / 끝남 / 연중"
 const dn = s => Math.round(Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)) / 864e5);
+// 자료 날짜가 아니라 이 기기의 오늘 날짜(업데이트가 며칠 멈춰도 '진행 중'·'오늘'이 틀리지 않게)
+const NOW = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 function period(start, end, base) {
   if (!start) return { label: '', status: '', cls: '' };
-  end = end || start; base = base || D.date;
+  end = end || start; base = base || NOW();
   if (start.slice(5) === '01-01' && end.slice(5) === '12-31') return { label: `${start.slice(0, 4)}년 연중`, status: '연중 상시', cls: 'live', days: 365 };
   const days = dn(end) - dn(start) + 1, left = dn(end) - dn(base), until = dn(start) - dn(base);
   const label = start === end ? `${dshort(start)}(${dow(start)}) 하루` : `${dshort(start)}(${dow(start)}) ~ ${dshort(end)}(${dow(end)}) · ${days}일간`;
@@ -169,8 +174,12 @@ const periodHtml = (start, end) => { const p = period(start, end); return p.labe
 const dow = s => '일월화수목금토'[new Date(s + 'T12:00:00').getDay()];
 
 function render() {
-  const today = D.date;
-  $('date').textContent = `${today.slice(0, 4)}년 ${dshort(today)}(${dow(today)})`;
+  const today = NOW(), age = D.date ? dn(today) - dn(D.date) : 0, oldScore = !!D.scoreDay && D.scoreDay < today;
+  $('date').textContent = D.date ? `${D.date.slice(0, 4)}년 ${dshort(D.date)}(${dow(D.date)})` : '';
+  // 소식이 오늘 것이 아니면 맨 위에 알리고, 날짜가 지난 출조 지수는 흐리게(사용자 허락 2026-12-29)
+  $('stale').hidden = age < 1;
+  $('stale').innerHTML = age < 1 ? '' : `<b>📅 ${age === 1 ? '어제' : age + '일 전'}(${dshort(D.date)}) 소식이에요.</b> ` + (oldScore ? `출조 지수도 <b>${dshort(D.scoreDay)}(${dow(D.scoreDay)}) 예보</b>라 지금 바다와 달라요. 출조 전에 새 예보를 꼭 확인하세요.` : '새 소식이 아직 올라오지 않았어요.');
+  document.body.classList.toggle('oldscore', oldScore);
   $('src').textContent = `수집 ${D.collectedAt} · 출조 지수는 ${dshort(D.scoreDay)}(${dow(D.scoreDay)}) 예보`;
   if (state.home) $('src').textContent = `📍 기준 지역 ${state.home.name} · ` + $('src').textContent;
   $('seaChips').innerHTML = ['전체', '서해', '남해', '동해', '제주'].map(s => `<button class="chip" data-sea="${s}" aria-pressed="${state.sea === s}">${s}</button>`).join('');
@@ -178,15 +187,15 @@ function render() {
 
   // 조과: 오늘 → 없으면 이번 주
   const all = D.catches.filter(c => inSea(c.region));
-  const todays = all.filter(c => c.day === today), list = todays.length ? todays : all;
-  $('catchSub').textContent = todays.length ? `오늘 ${todays.length}건` : `이번 주 ${list.length}건`;
-  $('catchNote').innerHTML = (todays.length ? '' : '<div class="notice">오늘 올라온 조과가 아직 없어 최근 7일 조과를 보여 줍니다.</div>') +
+  const todays = all.filter(c => c.day === today), week = all.filter(c => !c.sample && dn(today) - dn(c.day) < 7), list = todays.length ? todays : week.length ? week : all;
+  $('catchSub').textContent = todays.length ? `오늘 ${todays.length}건` : week.length ? `최근 7일 ${list.length}건` : `지난 기록 ${list.filter(c => !c.sample).length}건`;
+  $('catchNote').innerHTML = (todays.length ? '' : `<div class="notice">${week.length ? '오늘 올라온 조과가 아직 없어 최근 7일 조과를 보여 줍니다.' : '최근 7일 안에 올라온 조과가 없어 지난 기록을 보여 줍니다. 날짜를 확인하세요.'}</div>`) +
     (list.some(c => c.sample) ? '<div class="dim" style="font-size:11.5px">‘예시’ 카드는 화면 구성을 보여 주는 견본입니다. 휴대폰 수첩·조황 수첩·선장 등록 사진이 들어오면 실제 사진으로 바뀝니다.</div>' : '');
   $('gallery').innerHTML = list.length ? list.map((c, i) => `<div class="shot"><div class="pic">${c.photo ? `<img src="${esc(c.photo)}" alt="${esc(c.sp)} 조과 사진" style="width:100%;height:100%;object-fit:cover">` : fishArt(c.sp, i)}
       <span class="badge">${esc(c.source)}</span>${c.sample ? '<span class="sample">예시</span>' : ''}</div>
       <div class="meta"><b>${esc(c.sp)} <span style="font-weight:400;font-size:12px">${esc(c.size)}</span></b>
       <span>${esc(c.count)}</span><span class="muted">${dshort(c.day)}(${dow(c.day)}) · ${esc(c.region)} ${esc(c.port)}${c.boat ? ' · ' + esc(c.boat) : ''}</span></div></div>`).join('')
-    : '<div class="empty">이 바다에는 이번 주 조과 기록이 없습니다.</div>';
+    : '<div class="empty">이 바다에는 조과 기록이 없습니다.</div>';
 
   // 추천 코스
   $('picks').innerHTML = D.picks.filter(p => inSea(p.region)).map(p => { const ev = D.events.find(e => e.id === p.event) || {}, s = D.scores[p.region];

@@ -129,7 +129,7 @@
     const T = window.TODAY_DATA, P = window.PLACES_DATA, now = today();
     const evs = T ? (T.events || []).filter(e => e.end >= now && km(ep.lat, ep.lon, e.lat, e.lon) < 45).slice(0, 3) : [];
     const shops = P ? P.shops.filter(s => s.region === ep.region).length : 0, boats = P ? P.boats.filter(b => b.region === ep.region && !b.sample).length : 0;
-    const sc = T && T.scores && T.scores[ep.region];
+    const sc = T && T.scores && T.scoreDay >= now && T.scores[ep.region];   // 날짜가 지난 지수는 쓰지 않음
     return `<div style="padding:12px;border-radius:14px;background:linear-gradient(160deg,#10324A,#0A1A2A);color:#E3F2FF;display:grid;gap:6px;font-size:13px">
       <b style="font-size:15px">📍 ${esc(ep.region)} · ${esc(ep.port)} 여행 카드</b>
       <div>🍽 <b>먹거리</b> ${esc(ep.promo.food)}</div><div>📸 <b>볼거리</b> ${esc(ep.promo.sight)}</div><div>👨‍👩‍👧 <b>가족·교육</b> ${esc(ep.promo.family)}</div>

@@ -46,10 +46,11 @@
   const timeOf = b => { const m = /(\d\d):\d\d/.exec(b || ''); return m ? +m[1] : null; };
   function realDay() {
     const T = window.TODAY_DATA; if (!T || !T.scores) return null;
-    const today = new Date().toISOString().slice(0, 10);
+    const d0 = new Date(), today = `${d0.getFullYear()}-${String(d0.getMonth() + 1).padStart(2, '0')}-${String(d0.getDate()).padStart(2, '0')}`;
+    if (!(T.scoreDay >= today)) return null;   // 날짜가 지난 지수는 '실제'로 쓰지 않음 → 연습용 날
     const regs = Object.entries(T.scores).filter(([n]) => PORT[n]).map(([n, v]) => ({ n, s: v[0], g: v[1], best: timeOf(v[2]) }));
     const evs = (T.events || []).filter(e => e.end >= today && e.lat).map(e => ({ t: e.title, lat: e.lat, lon: e.lon, tags: e.tags || [] }));
-    return regs.length >= 4 && evs.length >= 3 ? { real: true, label: `오늘(${T.date}) 실제 출조 지수·행사`, regs, evs } : null;
+    return regs.length >= 4 && evs.length >= 3 ? { real: true, label: `실제 출조 지수(${T.scoreDay} 예보)·행사`, regs, evs } : null;
   }
   function fakeDay() {
     const names = shuffle(Object.keys(PORT)).slice(0, 7);
