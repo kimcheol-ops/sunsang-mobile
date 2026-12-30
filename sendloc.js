@@ -38,13 +38,21 @@
     $('[data-locate]').textContent = p ? '🔄 다시 확인' : '📍 내 위치 확인';
     el.querySelectorAll('[data-needpos]').forEach(b => { b.disabled = !p; b.style.opacity = p ? 1 : .45; });
   }
-  async function shareText() {
-    const t = text(); if (!t) return;
-    if (navigator.share) { try { await navigator.share({ text: t }); say('공유 창을 열었어요. 카카오톡에서 받는 사람을 고르고 보내기를 눌러야 전달돼요.'); return; } catch (e) { if (e && e.name === 'AbortError') { say('보내기를 그만뒀어요.', 1); return; } } }
-    await copy(t) ? say('위치 글을 복사했어요. 카카오톡 대화방에 붙여 넣고 보내 주세요.') : prompt('아래 글을 복사해서 보내 주세요', t);
+  // 🖥 PC 「보내기」 QR(#pc=): 글만 받음 — 길이 제한, 카카오맵 말고 다른 주소는 지움(남이 만든 QR일 수 있음)
+  function fromPc(hash) {
+    let t = ''; try { t = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(hash.slice(4).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))); } catch (e) { return ''; }
+    return t.replace(/[^\S\n]+/g, ' ').replace(/[\u0000-\u0009\u000b-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '').split(/(https:\/\/map\.kakao\.com\/link\/map\/[\d.,-]+(?=\s|$))/).map((s, i) => i % 2 ? s : s.replace(/\S*(?::\/\/|www\.|[\w-]\.[a-z]{2,})\S*/gi, '(주소 지움)')).join('').trim().slice(0, 700);
   }
-  function sms() {
-    const t = text(); if (!t) return;
+  function drawPc() {
+    const c = $('[data-pc]'); c.hidden = !S.pc; if (!S.pc) return; $('[data-pctext]').textContent = S.pc;
+  }
+  async function shareText(t) {
+    if (!t) return;
+    if (navigator.share) { try { await navigator.share({ text: t }); say('공유 창을 열었어요. 카카오톡에서 받는 사람을 고르고 보내기를 눌러야 전달돼요.'); return; } catch (e) { if (e && e.name === 'AbortError') { say('보내기를 그만뒀어요.', 1); return; } } }
+    await copy(t) ? say('글을 복사했어요. 카카오톡 대화방에 붙여 넣고 보내 주세요.') : prompt('아래 글을 복사해서 보내 주세요', t);
+  }
+  function sms(t) {
+    if (!t) return;
     const n = $('[data-phone]').value.replace(/[^\d+]/g, ''); try { n ? localStorage.setItem(PKEY, n) : localStorage.removeItem(PKEY); } catch (e) {}
     location.href = `sms:${n}${iOS() ? '&' : '?'}body=${encodeURIComponent(t)}`;
     say('문자 앱을 열었어요. 내용을 보고 보내기를 눌러야 전달돼요.');
@@ -80,10 +88,15 @@
     save();
   }
 
-  function open(root) {
-    if (el) { drawPos(); return; } el = root;
+  function open(root, hash) {
+    if (hash) { S.pc = fromPc(hash); if (!S.pc) setTimeout(() => say('QR 글을 읽지 못했어요. PC에서 QR을 다시 비춰 주세요.', 1)); }
+    if (el) { drawPos(); drawPc(); return; } el = root;
     let phone = ''; try { phone = localStorage.getItem(PKEY) || ''; } catch (e) {}
     el.innerHTML = `
+      <section class="card" data-pc hidden><h2>🖥 PC에서 받은 바다 소식 <small>카카오톡 · 문자</small></h2>
+        <div data-pctext style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6"></div>
+        <button class="btn primary" data-pck>💬 카톡으로 보내기</button><button class="btn primary" data-pcs>✉ 문자로 보내기</button><button class="btn" data-pcc>📋 글 복사</button>
+        <div class="small muted">PC 프로그램의 QR에서 온 글이에요. 내용이 맞는지 보고 보내세요.</div></section>
       <section class="card"><h2>📍 내 위치 보내기 <small>카카오톡 · 문자</small></h2>
         <div data-pos class="small" role="status"></div>
         <button class="btn" data-locate></button>
@@ -103,13 +116,14 @@
         <div class="small muted">사진에 숨어 있는 촬영 위치·기기 정보는 빼고 보내요. 다른 사람 얼굴이나 차 번호가 나왔는지 확인하세요.</div></section>
       <div class="small" data-msg role="status" aria-live="polite" style="min-height:20px"></div>
       <div class="small muted">위치와 사진은 이 앱의 서버로 보내지 않아요. 받는 사람을 고르고 보내기를 누를 때만 전달돼요. 문자 요금은 쓰시는 통신 요금제를 따라요.</div>`;
-    $('[data-locate]').onclick = () => { say(''); locate(); }; $('[data-kakao]').onclick = shareText; $('[data-sms]').onclick = sms;
+    $('[data-locate]').onclick = () => { say(''); locate(); }; $('[data-kakao]').onclick = () => shareText(text()); $('[data-sms]').onclick = () => sms(text());
+    $('[data-pck]').onclick = () => shareText(S.pc); $('[data-pcs]').onclick = () => sms(S.pc); $('[data-pcc]').onclick = async () => { await copy(S.pc) ? say('글을 복사했어요.') : prompt('아래 글을 복사하세요', S.pc); };
     $('[data-copy]').onclick = async () => { await copy(text()) ? say('위치 글을 복사했어요.') : prompt('아래 글을 복사하세요', text()); };
     $('[data-note]').oninput = e => { S.note = e.target.value.trim(); drawPhoto(); };
     el.querySelectorAll('[data-file]').forEach(i => i.onchange = () => { pick(i.files[0], i.hasAttribute('capture') && !inApp()); i.value = ''; });
     $('[data-st]').onchange = e => { S.stampT = e.target.checked; drawPhoto(); }; $('[data-sp]').onchange = e => { S.stampP = e.target.checked; if (S.stampP && !S.pos) locate(); drawPhoto(); };
     $('[data-pshare]').onclick = sharePhoto; $('[data-psave]').onclick = () => inApp() ? appShare() : save();
-    drawPos(); ready(); setInterval(() => { if (S.pos && !el.closest('[hidden]')) drawPos(); }, 60000);
+    drawPos(); drawPc(); ready(); setInterval(() => { if (S.pos && !el.closest('[hidden]')) drawPos(); }, 60000);
   }
-  window.SendHere = { open, text, state: S };
+  window.SendHere = { open, text, fromPc, state: S };
 })();

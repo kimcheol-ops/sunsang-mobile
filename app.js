@@ -4,7 +4,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const VERSION = '12.27-mobile';
+const VERSION = '12.29-mobile';
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
              set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
@@ -735,8 +735,10 @@ renderHmi(); renderTide();
 if (!results || Date.now() - results.at > 30 * 60000) refresh();
 setInterval(() => { if (document.visibilityState === 'visible') refresh(); }, 30 * 60000);   // 30분마다(공개 API 예의상)
 const TABS = ['hmi', 'tide', 'map', 'log', 'game', 'more', 'news', 'places', 'sea', 'globe', 'seamap'];
-{ const h = location.hash.slice(1); go(TABS.includes(h) ? h : ls.get('m.tab', 'hmi')); }
-window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (TABS.includes(h)) go(h); });   // 앱 바로가기(#game 등)
+// 🖥 PC 「보내기」 QR로 열었을 때: 글을 받고 주소에서는 지움
+function pcHash() { if (!location.hash.startsWith('#pc=') || !window.SendHere) return false; const h = location.hash; history.replaceState(null, '', location.pathname + location.search); go('send'); SendHere.open($('sendRoot'), h); return true; }
+if (!pcHash()) { const h = location.hash.slice(1); go(TABS.includes(h) ? h : ls.get('m.tab', 'hmi')); }
+window.addEventListener('hashchange', () => { if (pcHash()) return; const h = location.hash.slice(1); if (TABS.includes(h)) go(h); });   // 앱 바로가기(#game 등)
 
 // ── 🎪 이번 주 지역 행사(관제 화면 위): today-data.js(한국관광공사 TourAPI)의 행사 — 진행 중 먼저, 위치를 알면 가까운 순 ──
 function renderEvents() {
