@@ -4,7 +4,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const VERSION = '12.26-mobile';
+const VERSION = '12.27-mobile';
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
              set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
@@ -86,7 +86,7 @@ function renderHmi() {
     $('bestScore').className = 'score'; $('bestScore').innerHTML = '—<small>미확인</small>'; $('bestName').textContent = '판정할 수 없어요'; $('bestInfo').textContent = '파고 예보를 받지 못했어요. 기상청 해상예보를 확인하세요.'; $('dayText').textContent = '';
   }
   renderHazard();
-  $('regions').innerHTML = rs.map((x, i) => `<div class="rrow" data-i="${results.list.indexOf(x)}"><div><b>${esc(x.r.name)}</b><small>${esc(x.r.prov)} · ${x.s == null ? (x.day ? `풍속 ${x.wind.toFixed(1)} · 파고 자료 없음 — 판정 안 함` : '예보 없음') : `풍속 ${x.wind.toFixed(1)} · 파고 ${x.wave.toFixed(1)}${curSst(x) != null ? ` · 수온 ${curSst(x).toFixed(1)}℃` : ''}${x.rain >= 0 ? ' · 비' : ''}`}${x.why ? `<br><span class="muted">⏱ 좋은 시간 없음: ${esc(x.why)}</span>` : ''}${earlyBack(x) ? `<br><span style="color:var(--warn)">⏰ ${earlyBack(x).hr}시쯤부터 나빠짐 — 일찍 귀항할 수 있어요(예보)</span>` : ''}${swellHint(x) ? `<br><span style="color:var(--warn)">🌊 너울 의심 — 바람 약해도 파고 ${swellHint(x).wave.toFixed(1)}m, 물가 조심</span>` : ''}</small></div>
+  $('regions').innerHTML = rs.map((x, i) => `<div class="rrow" data-i="${results.list.indexOf(x)}"><div><b>${esc(x.r.name)}</b><small>${esc(x.r.prov)} · ${x.s == null ? (x.day ? `풍속 ${x.wind.toFixed(1)} · 파고 자료 없음 — 판정 안 함` : '예보 없음') : `풍속 ${x.wind.toFixed(1)} · 파고 ${x.wave.toFixed(1)}${curSst(x) != null ? ` · 수온 ${curSst(x).toFixed(1)}℃` : ''}${x.rain >= 0 ? ' · 비' : ''}`}${x.why ? `<br><span class="muted">⏱ 좋은 시간 없음: ${esc(x.why)}</span>` : ''}${earlyBack(x) ? `<br><span style="color:var(--warn)">⏰ ${earlyBack(x).hr}시쯤부터 나빠짐 — 일찍 귀항할 수 있어요(예보)</span>` : turnRow(x)}${swellHint(x) ? `<br><span style="color:var(--warn)">🌊 너울 의심 — 바람 약해도 파고 ${swellHint(x).wave.toFixed(1)}m, 물가 조심</span>` : ''}</small></div>
     <span class="small ${x.g}">${hzIcon(x)}${x.s == null ? '' : /^조건 충족 없음/.test(x.best) ? '—' : x.best.slice(0, 5)}</span><span class="pill ${x.g}">${x.s ?? '—'}</span></div>`).join('');
   document.querySelectorAll('#regions .rrow').forEach(el => el.onclick = () => showDetail(results.list[+el.dataset.i]));
   drawPins();
@@ -94,7 +94,7 @@ function renderHmi() {
 }
 function showDetail(x) {
   const d = $('detail'); d.hidden = false;
-  const hrs = (x.hours || []).filter(h => h.day === x.day && h.hr >= 4 && h.hr <= 16);
+  const hrs = (x.hours || []).filter(h => h.day === x.day && h.hr >= 4 && h.hr <= 22);
   const sst = hrs.find(h => h.sst != null);
   d.innerHTML = `<h2>${esc(x.r.name)} <small>${esc(x.r.prov)} · ${esc(x.r.sea)} · ${x.day || ''}</small></h2>
     <dl><dt>출조 지수</dt><dd class="${x.g}"><b>${x.s ?? '—'} ${x.g}</b></dd><dt>기상특보</dt><dd><b style="color:var(--warn)">미반영</b> · <a href="https://www.weather.go.kr/w/special-report/overall.do" target="_blank" rel="noopener">기상청에서 확인 ↗</a></dd><dt>최대 풍속</dt><dd>${x.wind != null ? x.wind.toFixed(1) + ' m/s' : '—'}</dd>
@@ -102,6 +102,7 @@ function showDetail(x) {
     <dt>수온</dt><dd>${sst ? `${sst.sst.toFixed(1)} ℃ · ${K.tempAdvice(sst.sst).label}<br><small>잘 무는 어종: ${K.tempAdvice(sst.sst).best.join(' · ') || '—'}</small>` : '—'}</dd><dt>최적 시간</dt><dd>${esc(x.best || '—')}${x.why ? `<br><small>${esc(x.why)}</small>` : ''}</dd><dt>물때</dt><dd>${esc(mulText(x.r.sea === '서해' ? 7 : 8))}</dd></dl>
     ${earlyBack(x) ? `<div class="small" style="color:var(--warn)"><b>⏰ 점심 전 귀항 가능성(예보)</b> ${esc(earlyTxt(earlyBack(x)))}. 선장님·해경 판단을 따르세요.</div>` : ''}
     ${swellHint(x) ? `<div class="small" style="color:var(--warn)"><b>🌊 너울 의심</b> ${esc(swellTxt(swellHint(x)))}.</div>` : ''}
+    ${turnBox(x)}
     <div class="hours">${hrs.map(h => `<div class="${(h.wind ?? 99) <= 5 && (h.wave ?? 9) < 1 ? 'good' : ''}"><b>${h.hr}시</b><br>${(h.wind ?? 0).toFixed(0)}m/s<br>${h.wave != null ? h.wave.toFixed(1) + 'm' : '—'}</div>`).join('')}</div>
     <div class="small muted">초록 칸 = 풍속 5m/s 이하·파고 1m 미만. 출항 여부는 선장·해경 통제를 따르세요.</div><div id="w14"></div>${detailExtra(x)}`;
   d.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -299,6 +300,10 @@ function earlyBack(x) {
   const hit = pm.find(h => ((h.wind ?? 0) >= 7 && (h.wind ?? 0) - aw >= 2) || ((h.wave ?? 0) >= 1.5 && (h.wave ?? 0) - av >= .4));
   return hit && new Date(`${x.day}T${String(hit.hr).padStart(2, '0')}:00:00`) > now ? { hr: hit.hr, aw, av, pw: mx(pm, 'wind'), pv: mx(pm, 'wave') } : null;
 }
+// ⏳ 언제부터 나빠지나(허락 2026-12-30) — 오늘의 바다 소식·PC와 같은 기준(AnglerKit.turn)
+const turnOf = x => x && x.day && x.hours && x.hours.length ? K.turn(x.hours, x.day) : null;
+const turnRow = x => { const o = turnOf(x); return o && o.k !== 'none' && !(o.k === 'unknown' && x.s == null) ? `<br><span style="color:var(--warn)">⏳ ${esc(K.turnText(o))}</span>` : ''; };
+const turnBox = x => { const o = turnOf(x); return o ? `<div class="small"${o.k === 'none' ? '' : ' style="color:var(--warn)"'}><b>⏳ 언제부터 나빠지나</b> ${esc(K.turnText(o))} <span class="muted">(예보 · 주의 기준 바람 7·돌풍 11·물결 1.5)</span></div>` : ''; };
 // 🌊 너울 의심(앱 계산 — 공식 너울 정보 아님, 허락 2026-12-07): 04~16시 중 풍속 4m/s 미만인데 파고 1.5m 이상인 시간
 const SWELL_WIND = 4, SWELL_WAVE = 1.5;
 function swellHint(x) {
@@ -707,13 +712,14 @@ function go(v) {
   if (v === 'map') { initMap(); renderSpots(); renderTrack(); setTimeout(() => map && map.invalidateSize(), 50); }
   if (v === 'game') initGames();
   if (v === 'more') renderMore();
+  if (v === 'send' && window.SendHere) SendHere.open($('sendRoot'));
   if (v === 'log') renderLog();
   if (v === 'tide') renderSolunar();
   if (v === 'hmi' && !results) refresh();
   if (v === 'hmi') ensureFun();
   // 오늘의 바다 소식 · 낚시점·선상: PC와 같은 화면(today.html · places.html)을 처음 열 때만 불러옴
   if (v === 'news' || v === 'places' || v === 'sea' || v === 'globe' || v === 'seamap' || v === 'play' || v === 'gear') { const f = $(v + 'Frame'); if (!f.src) f.src = v === 'play' ? 'play.html' : v === 'gear' ? 'gear.html' : v === 'news' ? 'today.html' : v === 'sea' ? 'sea.html' : v === 'globe' ? 'globe.html' : v === 'seamap' ? 'seamap.html' : 'places.html'; }
-  if (v !== 'news' && v !== 'places' && v !== 'sea' && v !== 'globe' && v !== 'seamap' && v !== 'play' && v !== 'gear') ls.set('m.tab', v);
+  if (v !== 'news' && v !== 'places' && v !== 'sea' && v !== 'globe' && v !== 'seamap' && v !== 'play' && v !== 'gear' && v !== 'send') ls.set('m.tab', v);
   scrollTo(0, 0);
 }
 document.querySelector('nav.tabbar').onclick = e => { const b = e.target.closest('button[data-go]'); if (b) go(b.dataset.go); };

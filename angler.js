@@ -108,6 +108,36 @@
     return { lv: worst.lv, label: HZ[worst.lv], noWind: lack('wind'), noWave: lack('wave'), worst: worst.t ? worst : null, why: worst.t ? why(worst) : '', runs: runs.slice(0, 4).map(r => ({ lv: r.lv, label: HZ[r.lv], from: r.from.t, to: r.to.t, why: why(r.from) })) };
   }
 
+  // ⏳ 언제부터 나빠지나(허락 2026-12-30): 출조일 04시(지났으면 지금)부터 다음 날 낮 12시까지, 처음으로 주의 기준(풍속 7·돌풍 11·파고 1.5)을 넘는 시각.
+  //    k: 'turn' 나빠지기 시작 · 'already' 첫 시간부터 나쁨 · 'none' 넘는 예보 없음 · 'unknown' 바람이나 파고를 절반 넘게 모름(안전하다고 하지 않음)
+  function turn(hours, day, now = new Date()) {
+    const d0 = new Date(day + 'T04:00:00'), from = Math.max(+d0, +now - 3600000), end = +d0 + 32 * 3600000;
+    const L = (hours || []).filter(h => +h.t >= from && +h.t <= end), lack = k => !L.length || L.filter(h => h[k] != null).length * 2 < L.length, miss = [lack('wind') ? '바람' : '', lack('wave') ? '파고' : ''].filter(Boolean);
+    const at = L.findIndex(h => hazardLevel(h) >= 1);
+    if (at < 0) return { k: miss.length ? 'unknown' : 'none', miss };
+    const rest = L.slice(at), mx = k => Math.max(0, ...rest.map(h => h[k] ?? 0)), last = rest.reduce((a, h, i) => hazardLevel(h) >= 1 ? i : a, 0), easy = rest.length - last > 3 && rest.slice(last + 1).every(x => x.wind != null && x.wave != null) ? last + 1 : -1;   // 다시 세지면 「약해짐」이라고 하지 않음
+    return { k: at ? 'turn' : 'already', miss, t: L[at].t, h: L[at], wind: mx('wind'), gust: mx('gust'), wave: mx('wave'), lv: Math.max(...rest.map(hazardLevel)), ease: easy > 0 ? rest[easy].t : null };
+  }
+  const dayHour = t => `${t.getMonth() + 1}/${t.getDate()} ${t.getHours()}시`;
+  function turnText(o) {
+    if (!o) return '';
+    const m = o.miss && o.miss.length ? ` (${o.miss.join('·')} 자료 없음)` : '';
+    if (o.k === 'unknown') return `모름 — ${o.miss.join('·')} 예보를 받지 못했어요`;
+    if (o.k === 'none') return '다음 날 낮 12시까지 주의 기준을 넘는 예보 없음';
+    const h = o.h, why = [h.wind >= 7 ? `바람 ${h.wind.toFixed(0)}m/s` : '', (h.gust ?? 0) >= 11 ? `돌풍 ${h.gust.toFixed(0)}m/s` : '', (h.wave ?? 0) >= 1.5 ? `물결 ${h.wave.toFixed(1)}m` : ''].filter(Boolean).join('·');
+    const top = [o.wind >= 7 ? `바람 ${o.wind.toFixed(0)}` + (o.gust >= 11 ? `(돌풍 ${o.gust.toFixed(0)})` : '') + 'm/s' : o.gust >= 11 ? `돌풍 ${o.gust.toFixed(0)}m/s` : '', o.wave >= 1.5 ? `물결 ${o.wave.toFixed(1)}m` : ''].filter(Boolean).join('·');
+    return `${dayHour(o.t)}${o.k === 'already' ? '에 이미' : '부터'} ${why} · 가장 셀 때 ${top}${o.ease ? ` · ${dayHour(o.ease)}쯤 약해짐` : ''}${m}`;
+  }
+  // 여러 곳의 시간별 바람·돌풍·파고를 한 번에(Open-Meteo, 키 없음). pts: [{ lat, lon, sla, slo }] — sla·slo는 바다 쪽 지점
+  async function seaHours(pts, days = 4) {
+    const j = (a, k) => a.map(p => (+p[k]).toFixed(3)).join(','), get = u => fetch(u).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    const [w, m] = await Promise.all([get(`https://api.open-meteo.com/v1/forecast?latitude=${j(pts, 'lat')}&longitude=${j(pts, 'lon')}&hourly=wind_speed_10m,wind_gusts_10m&wind_speed_unit=ms&timezone=Asia%2FSeoul&forecast_days=${days}`),
+      get(`https://marine-api.open-meteo.com/v1/marine?latitude=${j(pts, 'sla')}&longitude=${j(pts, 'slo')}&hourly=wave_height&timezone=Asia%2FSeoul&forecast_days=${days}`).catch(() => ({}))]);
+    const W = Array.isArray(w) ? w : [w], M = Array.isArray(m) ? m : [m];
+    return pts.map((p, i) => { const a = (W[i] || {}).hourly || {}, b = (M[i] || {}).hourly || {}, wv = {}; (b.time || []).forEach((t, k) => wv[t] = b.wave_height[k]);
+      return (a.time || []).map((t, k) => ({ t: new Date(t), wind: a.wind_speed_10m[k], gust: (a.wind_gusts_10m || [])[k] ?? null, wave: wv[t] ?? null })); });
+  }
+
   // 금지체장(cm, 문어는 g)·금어기(월일 MMDD). 출처: 수산자원관리법 시행령 별표 — 지역·업종별 예외가 있어 법령 확인 필요
   const LEGAL = [
     { sp: '감성돔', min: 25, closed: [501, 531] }, { sp: '참돔', min: 24 }, { sp: '돌돔', min: 24 }, { sp: '광어', alias: '넙치', min: 21 },
@@ -201,5 +231,5 @@
   const hm = t => t ? `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}` : '—';
   const dirName = deg => deg == null ? '' : ['북', '북북동', '북동', '동북동', '동', '동남동', '남동', '남남동', '남', '남남서', '남서', '서남서', '서', '서북서', '북서', '북북서'][Math.round(deg / 22.5) % 16];
 
-  root.AnglerKit = { WATER, tempAdvice, seaTemp, seasons, SEASON, monthRuns, solunar, moonPhase, altitude, biteTimeline, hazards, hazardLevel, HZ, legalCheck, LEGAL, logStats, distance, hm, dirName, HABIT };
+  root.AnglerKit = { WATER, tempAdvice, seaTemp, seasons, SEASON, monthRuns, solunar, moonPhase, altitude, biteTimeline, hazards, hazardLevel, turn, turnText, seaHours, HZ, legalCheck, LEGAL, logStats, distance, hm, dirName, HABIT };
 })(typeof window !== 'undefined' ? window : globalThis);

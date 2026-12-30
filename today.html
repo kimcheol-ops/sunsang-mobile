@@ -50,6 +50,7 @@
   .per { font-size: 12px; color: var(--muted); } .per b { color: var(--ok); font-weight: 700; } .per.soon b { color: var(--accent); } .per.last b { color: var(--warn); } .per.end b { color: var(--dim); }
   .stale { background: #F5C46B; color: #2A1E00; border-radius: 8px; padding: 9px 12px; font-size: 13.5px; line-height: 1.5; }
   .oldscore .score { opacity: .45; filter: grayscale(1); } .oldscore .score::after { content: ' · 지난 예보'; font-weight: 400; }
+  .turn { font-size: 12.5px; line-height: 1.45; } .turn.bad { color: var(--warn); } .turn.lv3 { color: var(--bad); } .turn.ok { color: var(--muted); } .turnrow { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; background: #11151A; border-radius: 6px; padding: 6px 9px; }
   .near { font-size: 12px; } .near .score { font: 700 11.5px Consolas, monospace; padding: 0 5px; border-radius: 4px; }
   .foot { color: var(--dim); font-size: 11px; line-height: 1.6; }
   @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
@@ -76,6 +77,12 @@
         <h2 id="hPick"><b>🧭 오늘의 추천 코스</b><span>출조 + 지역 탐방</span></h2>
         <div id="picks" style="display:grid;gap:8px"></div>
         <div class="muted" style="font-size:12.5px;margin-top:6px">⚠ 이 화면의 출조 지수는 <b>특보 미반영</b>이에요. <a class="lawv" href="https://www.weather.go.kr/w/special-report/overall.do" target="_blank" rel="noopener" style="color:inherit">기상청 특보 보기 ↗</a></div>
+      </section>
+      <section class="card" aria-labelledby="hTurn" id="turnCard" hidden>
+        <h2 id="hTurn"><b>⏳ 언제부터 나빠지나</b><span id="turnSub"></span></h2>
+        <div id="turnList" style="display:grid;gap:6px"></div>
+        <button class="btn" id="turnMore" hidden></button>
+        <div class="muted" style="font-size:12px">주의 기준(바람 7m/s · 돌풍 11m/s · 물결 1.5m)을 처음 넘는 시각이에요. 예보라 틀릴 수 있고 <b>특보는 반영되지 않아요</b>. 출항은 선장·해경 판단을 따르세요.</div>
       </section>
       <section class="card" aria-labelledby="hTour">
         <h2 id="hTour"><b>🏆 선상·낚시 대회</b><span>지역 홍보</span></h2>
@@ -173,6 +180,43 @@ function period(start, end, base) {
 const periodHtml = (start, end) => { const p = period(start, end); return p.label ? `<span class="per ${p.cls}">🗓 ${p.label} · <b>${p.status}</b></span>` : ''; };
 const dow = s => '일월화수목금토'[new Date(s + 'T12:00:00').getDay()];
 
+// ⏳ 언제부터 나빠지나(허락 2026-12-30) · 추천 코스 그날 바람 자동 확인: 화면을 열 때 새 예보를 받아(1시간 보관) 계산
+const seaPt = (n, la, lo) => ({ 서해: [la, lo - .15], 동해: [la, lo + .15], 남해: [la - .12, lo], 제주: [la + (n === '서귀포' ? -.1 : .1), lo] }[n === '울릉' ? '동해' : seaOf(n)]);
+const portOf = n => n === '울릉' ? [n, 37.48, 130.90] : PORTS.find(p => p[0] === n);
+const TN = { at: 0, H: {}, fail: false, all: false };
+const pickDay = p => /^\d{4}-\d\d-\d\d$/.test(p.day || '') ? p.day : D.scoreDay;
+const turnOf = (n, day) => TN.H[n] && day && window.AnglerKit ? AnglerKit.turn(TN.H[n], day) : null;
+const turnCls = o => o.k === 'none' ? 'ok' : o.lv >= 3 ? 'bad lv3' : 'bad';
+async function loadTurns() {
+  if (!D.scoreDay || !window.AnglerKit) return;
+  const names = [...new Set(Object.keys(D.scores).concat(D.picks.map(p => p.region)))].filter(portOf), key = names.join();
+  try { const c = JSON.parse(localStorage.getItem('turn.cache') || 'null'); if (c && c.key === key && Date.now() - c.at < 36e5 && c.at <= Date.now()) { TN.at = c.at; names.forEach((n, i) => TN.H[n] = c.h[i].map(x => ({ t: new Date(x[0]), wind: x[1], gust: x[2], wave: x[3] }))); render(); return; } } catch (e) {}
+  try {
+    const got = await AnglerKit.seaHours(names.map(n => { const p = portOf(n), s = seaPt(n, p[1], p[2]); return { lat: p[1], lon: p[2], sla: s[0], slo: s[1] }; }));
+    TN.at = Date.now(); names.forEach((n, i) => TN.H[n] = got[i]);
+    try { localStorage.setItem('turn.cache', JSON.stringify({ key, at: TN.at, h: got.map(a => a.map(x => [+x.t, x.wind, x.gust, x.wave])) })); } catch (e) {}
+  } catch (e) { TN.fail = true; }
+  render();
+}
+function renderTurns() {
+  const today = NOW(), day = D.scoreDay; $('turnCard').hidden = !day || day < today || (!TN.at && !TN.fail);
+  if ($('turnCard').hidden) return;
+  if (!TN.at) { $('turnSub').textContent = ''; $('turnMore').hidden = true; $('turnList').innerHTML = '<div class="notice">예보를 받지 못해 언제 나빠지는지 모르겠어요. 기상청 예보를 확인하세요.</div>'; return; }
+  const c = new Date(TN.at), rows = Object.keys(D.scores).filter(n => portOf(n) && inSea(n)).map(n => ({ n, o: turnOf(n, day) })).filter(r => r.o);
+  const rank = o => o.k === 'unknown' ? 1 : o.k === 'none' ? 2 : 0; rows.sort((a, b) => rank(a.o) - rank(b.o) || (a.o.t || 0) - (b.o.t || 0));
+  const list = TN.all ? rows : rows.slice(0, 6), bad = rows.filter(r => !rank(r.o)).length;
+  $('turnSub').textContent = `${dshort(day)}(${dow(day)}) 04시~다음 날 낮 12시 · ${rows.length}곳 중 ${bad}곳 · ${String(c.getHours()).padStart(2, '0')}:${String(c.getMinutes()).padStart(2, '0')} 확인`;
+  $('turnList').innerHTML = list.map(r => `<div class="turnrow"><b>${esc(r.n)}</b><span class="turn ${turnCls(r.o)}">${esc(AnglerKit.turnText(r.o))}</span></div>`).join('') || '<div class="empty">이 바다에는 확인할 곳이 없습니다.</div>';
+  $('turnMore').hidden = rows.length <= 6; $('turnMore').textContent = TN.all ? '접기' : `${rows.length}곳 모두 보기`; $('turnMore').onclick = () => { TN.all = !TN.all; renderTurns(); };
+}
+// 추천 코스 한 줄: 그 코스 날짜의 바다가 지금 예보로 어떤지
+function pickTurn(p) {
+  const day = pickDay(p); if (!day || day < NOW()) return '';
+  if (!TN.at) return TN.fail ? '<span class="turn bad">⏳ 그날 바람: 모름 — 예보를 받지 못했어요</span>' : '';
+  const o = turnOf(p.region, day), t = o ? AnglerKit.turnText(o) : '모름 — 이 지역 예보가 없어요';
+  return `<span class="turn ${o ? turnCls(o) : 'bad'}">⏳ ${o && o.t ? '' : dshort(day) + ' '}${esc(p.region)} 바다: ${o && o.k === 'already' ? '<b>이른 시간부터 거칠어요.</b> ' : ''}${esc(t)}</span>`;
+}
+
 function render() {
   const today = NOW(), age = D.date ? dn(today) - dn(D.date) : 0, oldScore = !!D.scoreDay && D.scoreDay < today;
   $('date').textContent = D.date ? `${D.date.slice(0, 4)}년 ${dshort(D.date)}(${dow(D.date)})` : '';
@@ -201,7 +245,9 @@ function render() {
   $('picks').innerHTML = D.picks.filter(p => inSea(p.region)).map(p => { const ev = D.events.find(e => e.id === p.event) || {}, s = D.scores[p.region];
     return `<div class="pick">${ev.img ? `<img src="${esc(ev.img)}" alt="${esc(ev.title)}" loading="lazy">` : '<div></div>'}<div style="display:grid;gap:3px;min-width:0">
       <b>${esc(p.title)}</b><span>${s ? `<span class="score ${s[1]}">${esc(p.region)} ${s[0]} ${s[1]}</span>` : ''} <span class="dim">${esc(ev.title || '')}</span></span>${ev.start ? periodHtml(ev.start, ev.end) : ''}
-      <span class="muted" style="font-size:12px">${esc(p.why)}</span></div></div>`; }).join('') || '<div class="empty">이 바다의 추천 코스가 없습니다.</div>';
+      <span class="muted" style="font-size:12px">${esc(p.why)}</span>${pickTurn(p)}</div></div>`; }).join('') || '<div class="empty">이 바다의 추천 코스가 없습니다.</div>';
+
+  renderTurns();
 
   // 대회
   $('tours').innerHTML = D.tournaments.length ? D.tournaments.filter(t => inSea(t.region)).map(t => `<div class="pick">${t.img ? `<img src="${esc(t.img)}" alt="">` : '<div></div>'}<div><b>${esc(t.title)}</b><div class="muted">${t.start ? periodHtml(t.start, t.end) : esc(t.when || '')} · ${esc(t.where || '')}</div>${t.apply ? `<div class="small">✍ 접수 ${period(t.apply[0], t.apply[1]).label} · ${period(t.apply[0], t.apply[1]).status}</div>` : ''}<div class="dim">${esc(t.note || '')}</div></div></div>`).join('')
@@ -227,7 +273,7 @@ function render() {
 }
 let funApi = null; try { funApi = window.FunBoard && FunBoard.mount($('funRoot'), { sea: window.SEA_DATA, today: window.TODAY_DATA, story: window.Story, net: true, inPC: !!(window.chrome && window.chrome.webview) }); } catch (e) {}
 window.todayApi = { setRegion(name, lat, lon) { state.home = { name, lat, lon }; render(); if (funApi) funApi.setRegion(name, lat, lon); } };   // PC 운전 개요의 기준 지역: 가까운 행사부터
-render();
+render(); loadTurns();
 // 📺 영상 제목으로 본 조황 — tools\bake-youtube.ps1(채널 공개 RSS, 키 없음)이 매일 만드는 yt-data.js. 제목·날짜·링크만, 실제 조과 확인 안 됨
 (function yt() {
   const Y = window.YT_DATA, items = (Y && Y.items) || []; if (!items.length) return; $('ytCard').hidden = false;

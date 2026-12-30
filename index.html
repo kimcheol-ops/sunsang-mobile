@@ -100,6 +100,10 @@
     <div class="chips"><button class="chip" data-goto="hmi">← 관제</button><button class="chip" data-goto="game">🎮 게임</button></div>
     <iframe id="playFrame" title="요즘 유행 · 내 템플릿 · 놀이터" class="subpage" allow="microphone; clipboard-write"></iframe>
   </div>
+  <div data-view="send" hidden>
+    <div class="chips"><button class="chip" data-goto="hmi">← 관제</button><button class="chip" data-goto="map">🗺️ 지도</button></div>
+    <div id="sendRoot" style="display:grid;gap:12px;margin-top:12px"></div>
+  </div>
   <div data-view="gear" hidden>
     <div class="chips"><button class="chip" data-goto="hmi">← 관제</button><button class="chip" data-goto="places">🏪 낚시점·선상</button></div>
     <iframe id="gearFrame" title="낚시용품 추천 · 후기" class="subpage"></iframe>
@@ -120,6 +124,7 @@
     <div class="chips" style="margin:-4px 0 12px"><button class="chip" data-goto="seamap" style="flex:1">🗺 해상 지도 — 낚시 포인트·현장 사진·수심·3D 바다 속</button></div>
     <div class="chips" style="margin:-4px 0 12px"><button class="chip" data-goto="play" data-sec="trend" style="flex:1">🔥 요즘 유행</button><button class="chip" data-goto="play" data-sec="tpl" style="flex:1">📁 내 템플릿</button><button class="chip" data-goto="play" data-sec="app" style="flex:1">🎶 놀이터</button></div>
     <div class="chips" style="margin:-4px 0 12px"><button class="chip" data-goto="gear" style="flex:1">🛒 낚시용품 추천 — 브랜드 신상·히트·후기</button></div>
+    <div class="chips" style="margin:-4px 0 12px"><button class="chip" data-goto="send" style="flex:1">📍 내 위치 · 📷 사진 — 카톡·문자로 보내기</button></div>
     <section class="card" id="heroCard">
       <div class="hero"><div class="score 미확인" id="bestScore">—<small>지수</small></div>
         <div><div class="small muted">오늘 가장 좋은 바다</div><div style="font:800 22px inherit" id="bestName">—</div><div class="small" id="bestInfo"></div></div></div>
@@ -175,7 +180,7 @@
   <div data-view="map" hidden>
     <section class="card"><h2>해상 지도 <small>지역 점을 누르면 상세</small></h2>
       <div class="chips"><button class="chip" data-ov="sst">🛰 위성 수온</button><button class="chip" data-ov="seamark" aria-pressed="true">⚓ 항로표지</button><button class="chip" data-ov="depth">수심</button><button class="chip" data-ov="wind">💨 바람·파도</button></div>
-      <div class="chips"><button class="chip" id="locBtn">🧭 내 위치</button><button class="chip" id="locSaveBtn">📍 지금 자리 저장</button></div>
+      <div class="chips"><button class="chip" id="locBtn">🧭 내 위치</button><button class="chip" id="locSaveBtn">📍 지금 자리 저장</button><button class="chip" data-goto="send">📤 내 위치 보내기</button></div>
       <div id="map"></div><div class="small muted" id="mapInfo">NASA GIBS · GEBCO · OpenSeaMap · OpenStreetMap</div></section>
     <section class="card" id="trkCard"><h2>🛰 낚시 중 자동 위치 기록 <small>위도·경도 · 이 기기에만 저장</small></h2>
       <div class="chips"><button class="chip" id="trkBtn">▶ 기록 시작</button><select class="sel" id="trkEvery" aria-label="기록 간격" style="width:auto"><option value="1">1분마다</option><option value="3" selected>3분마다</option><option value="5">5분마다</option><option value="10">10분마다</option></select>
@@ -270,6 +275,7 @@
 <script src="public-data.js" onerror="window.PUBLIC_DATA=null"></script>
 <script src="promo.js"></script>
 <script src="fun.js"></script>
+<script src="sendloc.js"></script>
 <script src="app.js"></script>
 <script src="mine.js"></script>
 <script src="yearend.js"></script>
