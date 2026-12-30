@@ -200,6 +200,12 @@
       ['clean', '바로: 그럼 채소부터 썰고 생선은 나중에! 순서가 바뀔 땐 손이랑 칼이랑 도마를 씻으면 되지?'],
       ['ok', '물결이: 맞아! 생선은 수돗물을 틀어 흐르는 물에 씻고, 썰기 전까지는 냉장고에. 시즌 7 첫째 약속!']],
       '바로 먹을 채소·과일을 먼저 썰고, 생선은 나중에. 순서가 바뀌면 손·칼·도마를 씻어요. 생선은 흐르는 수돗물에!', 'board7', '🔪 안전한 도마 순서', '앞에 놓인 재료 3개 가운데 무엇부터 썰지 골라요. 날생선·조개를 썬 뒤 바로 먹을 재료를 썰려면 먼저 🧼 씻기! 생선은 밖에 오래 두면 안 돼요(⏳). 씻기를 아껴 12개를 모두 썰어요. (숫자 키 1~3, 스페이스는 씻기)'],
+    ['속까지 푹 익혀요', [
+      ['fish', '새봄: 겉이 노릇노릇해! 다 익었나 봐. 얼른 먹자!'],
+      ['mermaid', '물결이: 잠깐! 겉은 익어도 속은 아직 차가울 수 있어. 두꺼운 토막일수록 더 오래 걸려.'],
+      ['angler', '바로: 가운데에 온도계를 꽂으니 60도야. 생선이랑 조개는 가운데가 85도까지 오르고 1분은 더 있어야 한대.'],
+      ['ok', '물결이: 겉만 보고 꺼내지 말고, 가장 두꺼운 곳을 재는 거야. 속까지 푹! 시즌 7 둘째 약속!']],
+      '생선·조개는 가운데가 85℃로 1분 넘게 익혀요(식품의약품안전처 안내). 겉만 보고 꺼내지 않기!', 'grill', '🌡️ 속까지 익히기', '불판 3칸의 온도계를 봐요. 가운데가 85℃를 넘고 시계(1분)가 다 차면 눌러서 꺼내요. 너무 빨리 꺼내면 덜 익고, 너무 오래 두면 타요. 10접시를 내요. 실수 4번이면 끝! (숫자 키 1~3)'],
   ];
   // 시즌 표: [시즌 이름, 시작 화(0부터), 끝(미포함), 배지 그림, 배지 이름, 완주 문구]
   const SEASONS = [
@@ -1298,7 +1304,36 @@
     addEventListener('keydown', kd); draw();
     return () => { on = false; clearTimeout(tm); removeEventListener('keydown', kd); };
   }
-  const GAMES = { board7: gBoard7, recycle: gRecycle, team: gTeam, foam: gFoam, line: gLine, micro: gMicro, litter: gLitter, cool: gCool, warm: gWarm, vest: gVest, seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
+  /* 32화 게임 — 속까지 익히기. 불판 3칸에서 재료마다 두께가 달라 익는 빠르기가 달라요. 가운데 85℃ → 1분 시계가 다 차면 꺼내기(식약처 안내: 어패류 중심온도 85℃ 1분 이상).
+     게임 속 1분은 2초쯤으로 줄였어요. 창이 숨으면 시간이 멈춘 듯 천천히 가요(한 번에 0.25초까지만). */
+  function gGrill(el, done) {
+    const FOOD = [['🐟', '얇은 우럭살', 24], ['🐠', '참돔 토막', 15], ['🦐', '새우', 27], ['🦑', '오징어', 25], ['🐚', '조개', 20], ['🐟', '두꺼운 대구살', 11], ['🦀', '꽃게', 13]], NEED = 10, HOLD = 2, SAFE = 4.5;
+    let on = true, lock = false, left = 0, ok = 0, miss = 0, say = '겉이 노릇해도 속지 마세요. 온도계를 봐요!', last = performance.now(), tm = 0;
+    const put = wait => ({ f: FOOD[Math.random() * FOOD.length | 0], t: 5 + Math.random() * 5, hold: 0, wait, v: .9 + Math.random() * .25 });
+    const S = [put(0), put(1.2), put(2.4)];
+    el.innerHTML = `<div class="hud"><span data-ok></span><span data-miss></span></div><div class="sbox" style="background:#2A1712">
+      <div style="text-align:center;min-height:42px" class="muted" data-say aria-live="polite"></div>
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${[0, 1, 2].map(k => `<button type="button" class="sbtn ghost" data-p="${k}" style="min-height:190px;padding:8px 2px;display:grid;gap:4px;justify-items:center;align-content:start;touch-action:manipulation"><span data-e style="font-size:36px;line-height:1.1"></span><span data-n style="font-size:12px;min-height:30px"></span>
+        <span style="position:relative;display:block;width:80%;height:14px;border-radius:8px;background:#14222E;overflow:hidden"><i data-bar style="position:absolute;left:0;top:0;bottom:0;background:#4FC0E8"></i><i style="position:absolute;left:85%;top:0;bottom:0;width:2px;background:#FFD166"></i></span><b data-t style="font-size:17px;color:#fff"></b><span data-h style="font-size:13px;font-weight:800;min-height:18px"></span></button>`).join('')}</div>
+      <div class="muted" style="text-align:center;font-size:12px">노란 줄이 85℃예요. 게임에서는 1분을 짧게 줄였어요.</div></div>`;
+    const q = (k, s) => el.querySelector(`[data-p="${k}"] [data-${s}]`);
+    function paint() { el.querySelector('[data-ok]').textContent = `🍽️ ${ok} / ${NEED}`; el.querySelector('[data-miss]').textContent = `❌ 실수 ${miss} / 4`; const sy = el.querySelector('[data-say]'); if (sy.textContent !== say) sy.textContent = say;
+      S.forEach((p, k) => { const w = p.wait > 0, T = Math.min(100, p.t), hot = p.t >= 85, full = p.hold >= HOLD, burn = p.hold > HOLD + SAFE * .55;
+        q(k, 'e').textContent = w ? '🍳' : p.f[0]; q(k, 'n').textContent = w ? '다음 재료 준비' : p.f[1]; q(k, 't').textContent = w ? '' : `${Math.round(T)}℃`; const b = q(k, 'bar'); b.style.width = (w ? 0 : T) + '%'; b.style.background = burn ? '#E0504F' : full ? '#6FD3A4' : hot ? '#FFD166' : '#4FC0E8';
+        const h = q(k, 'h'); h.textContent = w ? '' : burn ? '🔥 곧 타요!' : full ? '⏰ 1분 끝' : hot ? `⏳ ${Math.floor(p.hold / HOLD * 60)}초` : '속이 아직'; h.style.color = burn ? '#FF9A6B' : full ? '#6FD3A4' : '#D9E6EE'; el.querySelector(`[data-p="${k}"]`).dataset.state = w ? 'wait' : full ? 'ready' : 'raw'; }); }
+    function after() { if (miss >= 4) { lock = true; tm = setTimeout(() => { if (on) done(0, '실수가 4번이에요. 가운데가 85℃를 넘은 다음 1분 시계까지 다 차면 꺼내요. 다시 도전!'); }, 900); }
+      else if (ok >= NEED) { lock = true; good(); tm = setTimeout(() => { if (on) done(miss === 0 ? 3 : miss <= 2 ? 2 : 1, `10접시를 속까지 익혔어요! 실수 ${miss}번. 두꺼운 토막은 더 오래, 가운데 온도를 꼭 확인해요.`); }, 700); } }
+    function take(k) { const p = S[k]; if (!on || lock || !p || p.wait > 0) return;
+      if (p.hold >= HOLD) { ok++; say = `${p.f[1]}, 속까지 잘 익었어요!`; beep(720, .1); S[k] = put(.7); }
+      else { miss++; say = p.t >= 85 ? '온도는 됐지만 1분을 못 채웠어요. 조금만 더!' : `앗, 가운데가 ${Math.round(p.t)}℃예요. 겉만 익었어요. 다시 올려요.`; bad(); }
+      paint(); after(); }
+    const iv = setInterval(() => { const n = performance.now(), dt = Math.min(.25, (n - last) / 1000); last = n; if (!on || lock) return;
+      S.forEach((p, k) => { if (p.wait > 0) { p.wait -= dt; return; } if (p.t < 85) p.t += p.f[2] * p.v * dt; else { p.t = Math.min(99, p.t + 2 * dt); p.hold += dt; if (p.hold > HOLD + SAFE) { miss++; say = `${p.f[1]}이(가) 탔어요. 1분이 차면 바로 꺼내요.`; bad(); S[k] = put(.9); after(); } } }); paint(); }, 100);
+    el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => take(+b.dataset.p));
+    const kd = e => { if (e.key >= '1' && e.key <= '3') take(+e.key - 1); }; addEventListener('keydown', kd); paint();
+    return () => { on = false; clearInterval(iv); clearTimeout(tm); removeEventListener('keydown', kd); };
+  }
+  const GAMES = { grill: gGrill, board7: gBoard7, recycle: gRecycle, team: gTeam, foam: gFoam, line: gLine, micro: gMicro, litter: gLitter, cool: gCool, warm: gWarm, vest: gVest, seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
 
   /* ---------- 화면 ---------- */
   function view(el, opts) {
