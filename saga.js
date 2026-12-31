@@ -206,6 +206,12 @@
       ['angler', '바로: 가운데에 온도계를 꽂으니 60도야. 생선이랑 조개는 가운데가 85도까지 오르고 1분은 더 있어야 한대.'],
       ['ok', '물결이: 겉만 보고 꺼내지 말고, 가장 두꺼운 곳을 재는 거야. 속까지 푹! 시즌 7 둘째 약속!']],
       '생선·조개는 가운데가 85℃로 1분 넘게 익혀요(식품의약품안전처 안내). 겉만 보고 꺼내지 않기!', 'grill', '🌡️ 속까지 익히기', '불판 3칸의 온도계를 봐요. 가운데가 85℃를 넘고 시계(1분)가 다 차면 눌러서 꺼내요. 너무 빨리 꺼내면 덜 익고, 너무 오래 두면 타요. 10접시를 내요. 실수 4번이면 끝! (숫자 키 1~3)'],
+    ['모르면 먹지 않아요', [
+      ['fish', '새봄: 통통하고 귀여운 물고기를 잡았어! 처음 보는데, 푹 끓이면 괜찮지 않을까?'],
+      ['mermaid', '물결이: 안 돼! 그건 복어야. 알과 내장에 센 독이 있고, 끓여도 구워도 없어지지 않아.'],
+      ['angler', '바로: 그럼 복어는 자격 있는 조리사님만 다루는 거구나. 이름을 모르는 물고기도 그냥 놓아줄래.'],
+      ['ok', '물결이: 맞아! 먹은 뒤 입술이나 혀가 저리면 기다리지 말고 바로 119. 시즌 7 셋째 약속!']],
+      '복어와 이름 모르는 물고기는 먹지 않아요. 복어 독은 끓여도 남아요(식품의약품안전처 안내). 저리거나 숨이 차면 바로 119!', 'unknown', '🐡 먹어도 될까?', '카드에 적힌 일을 읽고 셋 가운데 하나를 골라요. ① 🍽️ 밥상에 올려요 ② 🚫 먹지 않아요 ③ 🚑 바로 119. 카드마다 12초! 10장을 풀고, 실수 3번이면 끝이에요. (숫자 키 1~3)'],
   ];
   // 시즌 표: [시즌 이름, 시작 화(0부터), 끝(미포함), 배지 그림, 배지 이름, 완주 문구]
   const SEASONS = [
@@ -1333,7 +1339,44 @@
     const kd = e => { if (e.key >= '1' && e.key <= '3') take(+e.key - 1); }; addEventListener('keydown', kd); paint();
     return () => { on = false; clearInterval(iv); clearTimeout(tm); removeEventListener('keydown', kd); };
   }
-  const GAMES = { grill: gGrill, board7: gBoard7, recycle: gRecycle, team: gTeam, foam: gFoam, line: gLine, micro: gMicro, litter: gLitter, cool: gCool, warm: gWarm, vest: gVest, seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
+  /* 33화 게임 — 먹어도 될까? 물고기 생김새를 외우게 하지 않고 「확실히 알 때만 먹기 · 복어는 조리사만 · 저리면 119」를 익혀요(식약처 안내 기준). */
+  function gUnknown(el, done) {
+    const T = 12, NEED = 10, ANS = [['🍽️', '밥상에 올려요'], ['🚫', '먹지 않아요'], ['🚑', '바로 119']], CARD = [
+      ['🐟', '선장님이 우럭이라고 알려 주셨고, 도감과도 맞아요. 속까지 푹 익혔어요.', 0, '이름을 확실히 알고 잘 익혔으니 좋아요!'],
+      ['🐠', '선장님과 도감으로 참돔인 걸 확인했어요. 기준보다 크고, 얼음에 잘 보관했어요.', 0, '이름·크기·보관을 모두 확인했어요.'],
+      ['🦑', '수산시장에서 산 싱싱한 오징어를 바로 냉장고에 넣었다가 푹 익혔어요.', 0, '믿을 수 있는 곳에서 사고 잘 익혔어요.'],
+      ['🍲', '복어 조리 자격이 있는 조리사님이 식당에서 만든 복어 요리예요.', 0, '복어는 자격 있는 조리사님이 만든 것만!'],
+      ['🐡', '낚시로 복어를 잡았어요. 집에서 살만 발라 먹자고 해요.', 1, '복어는 자격 있는 조리사만 다뤄요.'],
+      ['🔥', '복어를 아주 오래 끓였어요. 이제 독이 없어졌을까요?', 1, '복어 독은 오래 끓여도 없어지지 않아요.'],
+      ['❓', '이름을 아무도 모르는 물고기예요. 맛있어 보이긴 해요.', 1, '모르면 먹지 않기! 살살 놓아줘요.'],
+      ['📱', '사진을 견줘 보니 「아마 먹는 물고기 같다」고 해요. 확실하진 않아요.', 1, '「아마」는 안 돼요. 확실할 때만 먹어요.'],
+      ['🎁', '옆 사람이 준 물고기인데, 무엇인지 모른다고 해요.', 1, '고마워도 이름을 모르면 먹지 않아요.'],
+      ['🌡️', '이름은 알지만, 햇볕에 반나절 두어서 냄새가 이상해요.', 1, '상한 것 같으면 아까워도 먹지 않아요.'],
+      ['🥚', '복어 알이 노란 게 꼭 명란 같아요.', 1, '복어 알과 내장에는 센 독이 있어요.'],
+      ['😵', '복어를 먹은 뒤 입술과 혀가 저려요.', 2, '기다리지 말고 바로 119!'],
+      ['😮‍💨', '모르는 물고기를 먹고 숨쉬기가 힘들어요.', 2, '숨이 차면 아주 급해요. 바로 119!'],
+      ['🤢', '낚은 복어를 먹고 토하고 말이 잘 안 나와요.', 2, '무엇을 먹었는지도 119에 알려 줘요.'],
+      ['🖐️', '처음 보는 물고기를 맨손으로 만진 뒤 숨이 차고 온몸에 힘이 빠져요.', 2, '만지기만 해도 위험한 물고기가 있어요. 바로 119!']];
+    const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const by = k => mix(CARD.filter(c => c[2] === k)), Q = mix([...by(0).slice(0, 3), ...by(1).slice(0, 4), ...by(2).slice(0, 3)]);
+    let on = true, lock = false, i = 0, miss = 0, left = T, say = '천천히 읽고 골라요.', tm = 0, last = performance.now();
+    function draw() { const c = Q[i];
+      el.innerHTML = `<div class="hud"><span>🃏 ${i + 1} / ${NEED}</span><span>❌ 실수 ${miss} / 3</span></div><div class="sbox" style="background:#0E2236">
+        <div style="height:10px;border-radius:6px;background:#14222E;overflow:hidden"><i data-tb style="display:block;height:100%;width:100%;background:#4FC0E8"></i></div>
+        <div data-card="${c[2]}" style="text-align:center;padding:12px 8px;border-radius:14px;background:#F2E6C9;color:#2A2010;min-height:132px;display:grid;align-content:center;gap:6px"><div style="font-size:44px;line-height:1.1">${c[0]}</div><b style="font-size:16px;line-height:1.5;word-break:keep-all">${esc(c[1])}</b></div>
+        <div style="text-align:center;min-height:42px" class="muted" data-say aria-live="polite">${esc(say)}</div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${ANS.map((a, k) => `<button type="button" class="sbtn ghost" data-a="${k}" style="min-height:84px;padding:8px 2px"><div style="font-size:28px;line-height:1.2">${a[0]}</div>${a[1]}</button>`).join('')}</div></div>`;
+      el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => take(+b.dataset.a)); }
+    function take(k) { if (!on || lock) return; lock = true; const c = Q[i], hit = k === c[2]; say = (hit ? '⭕ ' : k < 0 ? '⏰ 시간이 다 됐어요. ' : '❌ ') + c[3]; if (hit) good(); else { miss++; bad(); }
+      el.querySelector('[data-say]').textContent = say; el.querySelectorAll('[data-a]').forEach(b => { b.disabled = true; if (+b.dataset.a === c[2]) { b.style.borderColor = '#6FD3A4'; b.style.opacity = 1; } });
+      tm = setTimeout(() => { if (!on) return; if (miss >= 3) return done(0, '실수가 3번이에요. 모르면 먹지 않기, 복어는 조리사만, 저리면 119! 다시 도전!');
+        if (++i >= NEED) return done(miss === 0 ? 3 : miss === 1 ? 2 : 1, `${NEED}장을 모두 풀었어요! 실수 ${miss}번. 확실히 아는 물고기만 먹고, 몸이 이상하면 바로 119예요.`);
+        left = T; last = performance.now(); say = '다음 카드예요.'; lock = false; draw(); }, hit ? 1300 : 2400); }
+    const iv = setInterval(() => { const n = performance.now(), dt = Math.min(.25, (n - last) / 1000); last = n; if (!on || lock) return; left -= dt; const b = el.querySelector('[data-tb]'); if (b) { b.style.width = Math.max(0, left / T * 100) + '%'; b.style.background = left < 3 ? '#E0504F' : '#4FC0E8'; } if (left <= 0) take(-1); }, 100);
+    const kd = e => { if (e.key >= '1' && e.key <= '3') take(+e.key - 1); }; addEventListener('keydown', kd); draw();
+    return () => { on = false; clearInterval(iv); clearTimeout(tm); removeEventListener('keydown', kd); };
+  }
+  const GAMES = { unknown: gUnknown, grill: gGrill, board7: gBoard7, recycle: gRecycle, team: gTeam, foam: gFoam, line: gLine, micro: gMicro, litter: gLitter, cool: gCool, warm: gWarm, vest: gVest, seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
 
   /* ---------- 화면 ---------- */
   function view(el, opts) {

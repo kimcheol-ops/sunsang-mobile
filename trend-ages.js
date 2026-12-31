@@ -5,7 +5,7 @@
  * play: 돈 들지 않는 놀이(이 앱이 고른 것 — 유행 순위가 아님). games: 오늘 새로 나온 게임(HotGames 이름과 같게).
  */
 window.TREND_AGES = {
-  date: '2026-12-30',
+  date: '2026-12-31',
   gap: {},
   talk: [
     { ages: ['kid', 'teen'], ic: '🫧', title: '말랑이·슬랑이·왁뿌볼 — 손끝 촉감 놀이', note: '슬랑이는 말랑이 속에 슬라임이 든 것, 왁뿌볼은 겉에 바른 왁스를 바스락 부수는 것이에요. 캐릭터 키링과 백꾸(가방 꾸미기)도 꾸준해요. 터진 속은 먹거나 눈에 대지 않고, KC 표시를 확인하세요.', by: '완구 도매몰이 쓴 글(판매처 자료)', src: '퍼줌 소식글', day: '2026-07-17', url: 'https://www.perzoom.co.kr/board/board.html?code=perzoom_board6&num1=999891&num2=00000&type=v' },
@@ -22,12 +22,12 @@ window.TREND_AGES = {
     { ages: ['kid', 'teen'], title: '국립중앙과학관 겨울방학 과학교실·캠프', where: '대전 · 국립중앙과학관', start: '2027-01-05', end: '2027-01-22', note: '유아~중학생 · 2기 접수 12/23, 3기 접수 12/30부터 · 선착순', src: '한국강사신문', url: 'https://www.lecturernews.com/news/articleView.html?idxno=215517' },
     { ages: ['kid'], title: '국립인천해양박물관 「나의 바다」', where: '인천 · 국립인천해양박물관', start: '2027-01-12', end: '2027-02-25', note: '초등학생과 가족 · 1월 교육 신청 받는 중', src: '경인매일', url: 'https://www.kmaeil.com/news/articleView.html?idxno=662886' },
     { ages: ['kid', 'young', 'mid', 'senior'], title: '서울빛초롱축제', where: '서울 청계천(청계광장~삼일교)', start: '2026-12-11', end: '2027-01-31', note: '빛 조형물 산책 · 02-3788-8168', src: '한국관광공사', url: '' },
-    { ages: ['teen', 'young'], title: '서울라이트 DDP 겨울', where: '서울 동대문디자인플라자', start: '2026-12-17', end: '2026-12-31', note: '건물에 비추는 빛 영상 · 02-2153-0000', src: '한국관광공사', url: '' },
     { ages: ['teen', 'young', 'mid'], title: '광화문 마켓', where: '서울 광화문광장', start: '2026-12-11', end: '2027-01-10', note: '겨울 장터 · 02-3788-8168', src: '한국관광공사', url: '' },
     { ages: ['young', 'mid', 'senior'], title: '20세기 사진 거장전', where: '서울 중구 세종대로21길 30', start: '2026-11-20', end: '2027-03-28', note: '사진 전시 · 02-724-6319', src: '한국관광공사', url: '' },
-    { ages: ['mid', 'senior'], title: '남산봉수의식 등 전통문화행사', where: '서울 종로·남산', start: '2026-01-01', end: '2026-12-31', note: '02-319-1220', src: '한국관광공사', url: '' },
     { ages: ['kid', 'teen', 'young'], title: '서울라이트 광화문', where: '서울 광화문광장', start: '2026-12-11', end: '2027-01-10', note: '건물에 비추는 빛 영상 · 02-2133-1936', src: '한국관광공사', url: '' },
     { ages: ['young', 'mid', 'senior'], title: '수성빛예술제', where: '대구 수성못', start: '2026-12-24', end: '2027-01-03', note: '못가 빛 산책 · 053-668-1504', src: '한국관광공사', url: '' },
+    { ages: ['kid', 'mid', 'senior'], title: '겨울공주 군밤축제', where: '충남 공주 · 금강신관공원·미르섬', start: '2027-01-20', end: '2027-01-24', note: '041-840-8401', src: '한국관광공사', url: '' },
+    { ages: ['kid', 'teen', 'young', 'mid'], title: '대관령눈꽃축제', where: '강원 평창 대관령면 송천', start: '2027-01-29', end: '2027-02-09', note: '033-335-3995', src: '한국관광공사', url: '' },
   ],
   play: [
     { ages: ['kid'], ic: '⛵', title: '종이배 멀리 보내기', how: '대야에 물을 받고 종이배를 띄워 입바람으로 밀어요. 다섯 번 불어 가장 멀리 간 배가 이겨요.' },
@@ -38,8 +38,8 @@ window.TREND_AGES = {
     { ages: ['senior', 'kid'], ic: '🧵', title: '할머니·할아버지와 실뜨기', how: '실 한 가닥으로 다리·젓가락·바둑판을 만들어요. 옛 이름을 물어보면 이야기가 이어져요.' },
   ],
   games: [
-    { ic: '🛶', name: '섬 나룻배', desc: '다투는 짐은 떼어 놓고 모두 섬으로 옮기기' },
-    { ic: '🪣', name: '활어조 물 맞추기', desc: '눈금 없는 물통으로 물을 딱 맞게 재기' },
-    { ic: '🗼', name: '등대 자리 정하기', desc: '줄마다, 색 바다마다 등대 하나씩' },
+    { ic: '🐟', name: '물고기 줄 세우기', desc: '통째로 뒤집어 작은 것부터 큰 것까지 줄 세우기' },
+    { ic: '⚓', name: '배 균형 맞추기', desc: '짐 무게와 자리를 맞춰 배가 기울지 않게' },
+    { ic: '🧶', name: '엉킨 낚싯줄 풀기', desc: '매듭을 끌어 줄이 겹치지 않게 풀기' },
   ],
 };
