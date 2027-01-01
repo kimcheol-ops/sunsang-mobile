@@ -212,6 +212,12 @@
       ['angler', '바로: 그럼 복어는 자격 있는 조리사님만 다루는 거구나. 이름을 모르는 물고기도 그냥 놓아줄래.'],
       ['ok', '물결이: 맞아! 먹은 뒤 입술이나 혀가 저리면 기다리지 말고 바로 119. 시즌 7 셋째 약속!']],
       '복어와 이름 모르는 물고기는 먹지 않아요. 복어 독은 끓여도 남아요(식품의약품안전처 안내). 저리거나 숨이 차면 바로 119!', 'unknown', '🐡 먹어도 될까?', '카드에 적힌 일을 읽고 셋 가운데 하나를 골라요. ① 🍽️ 밥상에 올려요 ② 🚫 먹지 않아요 ③ 🚑 바로 119. 카드마다 12초! 10장을 풀고, 실수 3번이면 끝이에요. (숫자 키 1~3)'],
+    ['내장은 바로, 회는 깐깐하게', [
+      ['fish', '새봄: 방금 잡은 고등어야! 배 속은 집에 가서 천천히 꺼내도 되지?'],
+      ['mermaid', '물결이: 바로 꺼내는 게 좋아! 고래회충이라는 작은 벌레가 내장에 살다가, 시간이 지나면 살 속으로 옮겨 가거든.'],
+      ['angler', '바로: 그럼 잡자마자 내장을 빼고 얼음에 넣을게. 날로 먹고 싶으면 어떻게 해?'],
+      ['ok', '물결이: 영하 20도 아래에서 꼬박 하루 얼리거나, 속까지 푹 익히기! 회를 먹고 배가 많이 아프면 병원으로. 넷째 약속!']],
+      '잡은 물고기는 내장을 바로 빼요. 고래회충은 60℃ 이상에서 1분 이상 익히거나, 영하 20℃ 이하에서 24시간 얼리면 막을 수 있어요(정부 정책브리핑 안내).', 'gut', '🧊 바로 빼고, 익히거나 얼리기', '물고기마다 세 단계를 해요. ① 싱싱함이 떨어지기 전에 내장 빼기 ② 주문에 맞는 온도 고르기 ③ 맞는 시간 고르기. 6마리를 손질하고, 실수 3번이면 끝이에요. (숫자 키 1~3)'],
   ];
   // 시즌 표: [시즌 이름, 시작 화(0부터), 끝(미포함), 배지 그림, 배지 이름, 완주 문구]
   const SEASONS = [
@@ -1376,7 +1382,34 @@
     const kd = e => { if (e.key >= '1' && e.key <= '3') take(+e.key - 1); }; addEventListener('keydown', kd); draw();
     return () => { on = false; clearInterval(iv); clearTimeout(tm); removeEventListener('keydown', kd); };
   }
-  const GAMES = { unknown: gUnknown, grill: gGrill, board7: gBoard7, recycle: gRecycle, team: gTeam, foam: gFoam, line: gLine, micro: gMicro, litter: gLitter, cool: gCool, warm: gWarm, vest: gVest, seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
+  /* 34화 게임 — 내장은 바로 빼고, 익힘(속 85℃·1분)·얼림(-20℃ 이하·24시간)을 순서대로. 32화와 같은 익힘 기준을 쓰고, 고래회충 기준(60℃ 1분)은 교훈에 적음. */
+  function gGut(el, done) {
+    const NEED = 6, FISH = ['고등어', '오징어', '붕장어', '노래미', '광어'];   // 정책브리핑 안내에 나온 수산물
+    const WAY = { cook: ['🔥 구워서 먹을래요', [['속 온도 85℃', 1], ['속 온도 45℃', 0], ['겉만 따뜻하게', 0]], [['1분 넘게', 1], ['5초만', 0], ['10초만', 0]], '속까지 85℃로 1분 넘게! 고래회충도, 다른 세균도 함께 막아요.'],
+      ice: ['🧊 얼렸다가 회로 먹을래요', [['영하 20℃ 이하', 1], ['영하 5℃', 0], ['냉장고 4℃', 0]], [['24시간 꼬박', 1], ['1시간', 0], ['6시간', 0]], '영하 20℃ 이하에서 24시간! 집 냉동실은 온도계로 꼭 확인해요.'] };
+    const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const Q = mix(['cook', 'cook', 'cook', 'ice', 'ice', 'ice']).map(w => ({ w, f: FISH[Math.random() * FISH.length | 0] }));
+    let on = true, lock = false, i = 0, step = 0, miss = 0, left = 0, full = 1, opt = [], say = '싱싱할 때 내장부터 빼요!', tm = 0, last = performance.now();
+    const ask = () => ['먼저 무엇을 할까요?', '몇 도로 할까요?', '얼마나 둘까요?'][step];
+    function set() { const W = WAY[Q[i].w]; opt = mix(step === 0 ? [['🔪 어른과 함께 내장 빼기', 1], ['☀️ 햇볕에 놓아두기', 0], ['📷 사진부터 오래 찍기', 0]] : W[step]); full = left = step ? 12 : 9; last = performance.now(); lock = false; draw(); }
+    function draw() { const q = Q[i];
+      el.innerHTML = `<div class="hud"><span>🐟 ${i + 1} / ${NEED}마리</span><span>❌ 실수 ${miss} / 3</span></div><div class="sbox" style="background:#0E2236">
+        <div style="display:flex;gap:8px;align-items:center"><span class="muted">${step ? '시간' : '싱싱함'}</span><div style="flex:1;height:10px;border-radius:6px;background:#14222E;overflow:hidden"><i data-tb style="display:block;height:100%;width:100%;background:#4FC0E8"></i></div></div>
+        <div style="text-align:center;padding:12px 8px;border-radius:14px;background:#F2E6C9;color:#2A2010;display:grid;gap:4px"><div style="font-size:40px;line-height:1.1">${q.f === '오징어' ? '🦑' : '🐟'}</div><b style="font-size:16px">${q.f} · ${WAY[q.w][0]}</b><div>${[0, 1, 2].map(k => `${k < step ? '✅' : k === step ? '👉' : '⬜'} ${['내장', '온도', '시간'][k]}`).join(' &nbsp; ')}</div></div>
+        <b style="text-align:center">${ask()}</b>
+        <div style="text-align:center;min-height:42px" class="muted" data-say aria-live="polite">${esc(say)}</div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${opt.map((a, k) => `<button type="button" class="sbtn ghost" data-a="${k}" data-ok="${a[1]}" style="min-height:76px;padding:6px 2px;word-break:keep-all">${a[0]}</button>`).join('')}</div></div>`;
+      el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => take(+b.dataset.a)); }
+    function take(k) { if (!on || lock) return; lock = true; const hit = k >= 0 && opt[k][1] === 1, why = step ? WAY[Q[i].w][3] : '내장을 바로 빼면 벌레가 살로 옮겨 가는 것을 막아요.';
+      say = (hit ? '⭕ ' : k < 0 ? '⏰ 늦었어요. ' : '❌ ') + why; if (hit) good(); else { miss++; bad(); }
+      el.querySelector('[data-say]').textContent = say; el.querySelectorAll('[data-a]').forEach(b => { b.disabled = true; if (b.dataset.ok === '1') { b.style.borderColor = '#6FD3A4'; b.style.opacity = 1; } });
+      tm = setTimeout(() => { if (!on) return; if (miss >= 3) return done(0, '실수가 3번이에요. 내장은 바로 빼고, 속까지 익히거나 영하 20℃ 이하로 24시간! 다시 도전!');
+        if (++step > 2) { step = 0; if (++i >= NEED) return done(miss === 0 ? 3 : miss === 1 ? 2 : 1, `6마리를 모두 안전하게 손질했어요! 실수 ${miss}번. 회를 먹을 땐 눈으로 잘 살피고 꼭꼭 씹어요.`); say = '다음 물고기! 내장부터 빼요.'; } set(); }, hit ? 900 : 2400); }
+    const iv = setInterval(() => { const n = performance.now(), dt = Math.min(.25, (n - last) / 1000); last = n; if (!on || lock) return; left -= dt; const b = el.querySelector('[data-tb]'); if (b) { b.style.width = Math.max(0, left / full * 100) + '%'; b.style.background = left < 3 ? '#E0504F' : '#4FC0E8'; } if (left <= 0) take(-1); }, 100);
+    const kd = e => { if (e.key >= '1' && e.key <= '3') take(+e.key - 1); }; addEventListener('keydown', kd); set();
+    return () => { on = false; clearInterval(iv); clearTimeout(tm); removeEventListener('keydown', kd); };
+  }
+  const GAMES = { gut: gGut, unknown: gUnknown, grill: gGrill, board7: gBoard7, recycle: gRecycle, team: gTeam, foam: gFoam, line: gLine, micro: gMicro, litter: gLitter, cool: gCool, warm: gWarm, vest: gVest, seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
 
   /* ---------- 화면 ---------- */
   function view(el, opts) {
