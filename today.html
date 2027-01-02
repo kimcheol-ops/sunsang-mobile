@@ -228,7 +228,7 @@ function render() {
   $('stale').innerHTML = age < 1 ? '' : `<b>📅 ${age === 1 ? '어제' : age + '일 전'}(${dshort(D.date)}) 소식이에요.</b> ` + (oldScore ? `출조 지수도 <b>${dshort(D.scoreDay)}(${dow(D.scoreDay)}) 예보</b>라 지금 바다와 달라요. 출조 전에 새 예보를 꼭 확인하세요.` : '새 소식이 아직 올라오지 않았어요.');
   document.body.classList.toggle('oldscore', oldScore);
   $('src').textContent = `수집 ${D.collectedAt} · 출조 지수는 ${dshort(D.scoreDay)}(${dow(D.scoreDay)}) 예보${LIVE ? ` · ${LIVE.time} 다시 계산` : ''}`;
-  const wa = LIVE ? LIVE.warnAt : D.warnAt; if (wa) $('warnNote').innerHTML = `⚠ 출조 지수에 기상청 <b>앞바다·육상 특보(${esc(wa)} 수신)</b>를 반영했어요. 먼바다 특보와 예비특보는 들어 있지 않아요.`;
+  const wa = LIVE ? LIVE.warnAt : D.warnAt; if (wa) $('warnNote').innerHTML = `⚠ 출조 지수에 기상청 <b>앞바다·육상 특보와 예비특보(${esc(wa)} 수신)</b>를 반영했어요. 먼바다 특보는 들어 있지 않아요.`;
   if (state.home) $('src').textContent = `📍 기준 지역 ${state.home.name} · ` + $('src').textContent;
   $('seaChips').innerHTML = ['전체', '서해', '남해', '동해', '제주'].map(s => `<button class="chip" data-sea="${s}" aria-pressed="${state.sea === s}">${s}</button>`).join('');
   $('tagChips').innerHTML = ['전체', '가족', '교육', '힐링', '먹거리', '바다'].map(s => `<button class="chip" data-tag="${s}" aria-pressed="${state.tag === s}">${s === '전체' ? '모든 행사' : '#' + s}</button>`).join('');
