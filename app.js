@@ -4,7 +4,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const VERSION = '12.33-mobile';
+const VERSION = '12.34-mobile';
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
              set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
@@ -163,6 +163,23 @@ async function refresh() {
   }
   renderHmi();
 }
+
+// ── 🌦 지금 하늘(사용자 요청 2027-01-02): 눈·비가 오면 관제 화면에도 내림. 「내 위치」는 휴대폰 안에서 가까운 지역을 고르는 데만 쓰고 보내지 않음 ──
+(function () {
+  const el = $('skyCard'); if (!el || !window.SkyFx) return;
+  const find = n => REGIONS.find(r => r.name === n), start = find(ls.get('m.sky', null)) || find(watched[0]) || find('군산');
+  const sel = document.createElement('select'); sel.setAttribute('aria-label', '하늘을 볼 지역');
+  sel.innerHTML = '<option value="*">📍 내 위치에서 가까운 곳</option>' + REGIONS.map(r => `<option>${esc(r.name)}</option>`).join(''); sel.value = start.name;
+  const sky = SkyFx.mount(el, { region: start, page: true, pick: sel, active: () => !el.closest('[data-view]').hidden });
+  let now = start.name;
+  const go = r => { now = sel.value = r.name; ls.set('m.sky', r.name); sky.setRegion(r); };
+  sel.onchange = () => {
+    if (sel.value !== '*') return go(find(sel.value));
+    const no = () => { sel.value = now; alert('위치를 알 수 없어요. 목록에서 지역을 골라 주세요.'); };
+    if (!navigator.geolocation) return no();
+    navigator.geolocation.getCurrentPosition(p => { const { latitude: a, longitude: b } = p.coords, far = r => Math.hypot(r.lat - a, (r.lon - b) * Math.cos(a * Math.PI / 180)); go(REGIONS.slice().sort((x, y) => far(x) - far(y))[0]); }, no, { timeout: 10000, maximumAge: 600000 });
+  };
+})();
 
 // ── 물때(한국 음력 표 2025-12 ~ 2028) ──
 const LUNAR = ['2025-12-20','2026-01-19','2026-02-17','2026-03-19','2026-04-17','2026-05-17','2026-06-15','2026-07-14','2026-08-13','2026-09-11','2026-10-11','2026-11-09','2026-12-09',

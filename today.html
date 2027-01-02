@@ -58,6 +58,7 @@
 </head>
 <body>
 <div class="wrap">
+  <section id="skyCard" hidden></section>
   <header>
     <h1>🌅 오늘의 바다 소식</h1><span class="date" id="date"></span>
     <div class="chips" id="seaChips"></div>
@@ -118,6 +119,7 @@
   <div id="funRoot"></div>
   <div class="foot" id="foot"></div>
 </div>
+<script src="sky.js"></script>
 <script src="today-data.js"></script>
 <script src="law-data.js" onerror="window.LAW_DATA=null"></script>
 <script src="yt-data.js" onerror="window.YT_DATA=null"></script>
@@ -272,7 +274,9 @@ function render() {
   document.querySelectorAll('[data-tag]').forEach(b => b.onclick = () => { state.tag = b.dataset.tag; render(); });
 }
 let funApi = null; try { funApi = window.FunBoard && FunBoard.mount($('funRoot'), { sea: window.SEA_DATA, today: window.TODAY_DATA, story: window.Story, net: true, inPC: !!(window.chrome && window.chrome.webview) }); } catch (e) {}
-window.todayApi = { setRegion(name, lat, lon) { state.home = { name, lat, lon }; render(); if (funApi) funApi.setRegion(name, lat, lon); } };   // PC 운전 개요의 기준 지역: 가까운 행사부터
+let sky = null;
+function skyGo(r) { if (!window.SkyFx || !(window.chrome && window.chrome.webview)) return; if (sky) return sky.setRegion(r); const el = $('skyCard'); el.hidden = false; sky = SkyFx.mount(el, { region: r, page: true, onKind: k => post({ type: 'sky', ...k }) }); }
+window.todayApi = { setRegion(name, lat, lon) { state.home = { name, lat, lon }; render(); skyGo({ name, lat, lon }); if (funApi) funApi.setRegion(name, lat, lon); } };   // PC 운전 개요의 기준 지역: 가까운 행사부터
 render(); loadTurns();
 // 📺 영상 제목으로 본 조황 — tools\bake-youtube.ps1(채널 공개 RSS, 키 없음)이 매일 만드는 yt-data.js. 제목·날짜·링크만, 실제 조과 확인 안 됨
 (function yt() {
