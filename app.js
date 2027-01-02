@@ -4,7 +4,7 @@
 'use strict';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const VERSION = '12.39-mobile';
+const VERSION = '12.40-mobile';
 const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
              set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
 
@@ -76,15 +76,9 @@ const fixHours = R => { if (R) R.list.forEach(x => (x.hours || []).forEach(h => 
 fixHours(results);   // 저장된 캐시의 시각 문자열을 Date로
 function renderHmi() {
   if (!results) return;
-  const rs = results.list.slice().sort((a, b) => (b.s ?? -1) - (a.s ?? -1)), best = rs[0];
+  const rs = results.list.slice().sort((a, b) => (b.s ?? -1) - (a.s ?? -1));
   $('updated').textContent = `업데이트 ${new Date(results.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })}${results.offline ? ' · 오프라인' : ''}`;
-  if (best && best.s != null) {
-    $('bestScore').className = 'score ' + best.g; $('bestScore').innerHTML = `${best.s}<small>${best.g}</small>`;
-    $('bestName').textContent = best.r.name; $('bestInfo').textContent = `풍속 ${best.wind.toFixed(1)}m/s · 파고 ${best.wave.toFixed(1)}m · 최적 ${best.best}`;
-    $('dayText').textContent = `판정 날짜 ${best.day} (04~16시 예보) · Open-Meteo 모델`;
-  } else {   // 모든 지역이 미확인이면 예전 점수를 남기지 않음
-    $('bestScore').className = 'score'; $('bestScore').innerHTML = '—<small>미확인</small>'; $('bestName').textContent = '판정할 수 없어요'; $('bestInfo').textContent = '파고 예보를 받지 못했어요. 기상청 해상예보를 확인하세요.'; $('dayText').textContent = '';
-  }
+  if (window.Bento) Bento.show(results);
   renderHazard();
   $('regions').innerHTML = rs.map((x, i) => `<div class="rrow" data-i="${results.list.indexOf(x)}"><div><b>${esc(x.r.name)}</b><small>${esc(x.r.prov)} · ${x.s == null ? (x.day ? `풍속 ${x.wind.toFixed(1)} · 파고 자료 없음 — 판정 안 함` : '예보 없음') : `풍속 ${x.wind.toFixed(1)} · 파고 ${x.wave.toFixed(1)}${curSst(x) != null ? ` · 수온 ${curSst(x).toFixed(1)}℃` : ''}${x.rain >= 0 ? ' · 비' : ''}`}${x.why ? `<br><span class="muted">⏱ 좋은 시간 없음: ${esc(x.why)}</span>` : ''}${earlyBack(x) ? `<br><span style="color:var(--warn)">⏰ ${earlyBack(x).hr}시쯤부터 나빠짐 — 일찍 귀항할 수 있어요(예보)</span>` : turnRow(x)}${swellHint(x) ? `<br><span style="color:var(--warn)">🌊 너울 의심 — 바람 약해도 파고 ${swellHint(x).wave.toFixed(1)}m, 물가 조심</span>` : ''}</small></div>
     <span class="small ${x.g}">${hzIcon(x)}${x.s == null ? '' : /^조건 충족 없음/.test(x.best) ? '—' : x.best.slice(0, 5)}</span><span class="pill ${x.g}">${x.s ?? '—'}</span></div>`).join('');

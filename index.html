@@ -118,6 +118,7 @@
   </div>
   <!-- 관제 -->
   <div data-view="hmi">
+    <div id="bento"></div>
     <section id="skyCard" style="margin-bottom:12px"></section>
     <div class="chips" style="margin-bottom:12px"><button class="chip" data-goto="news" style="flex:1">🌅 오늘의 바다 소식</button><button class="chip" data-goto="places" style="flex:1">🏪 낚시점 · 🚤 선상 정보</button></div>
     <div class="chips" style="margin:-4px 0 12px"><button class="chip" data-goto="sea" style="flex:1">🏝 섬길 미리 걷기 · 🌊 바다 속 · 🐚 도감 · 🦀 갯벌 · 🧜 만화</button></div>
@@ -126,13 +127,7 @@
     <div class="chips" style="margin:-4px 0 12px"><button class="chip" data-goto="play" data-sec="trend" style="flex:1">🔥 요즘 유행</button><button class="chip" data-goto="play" data-sec="tpl" style="flex:1">📁 내 템플릿</button><button class="chip" data-goto="play" data-sec="app" style="flex:1">🎶 놀이터</button></div>
     <div class="chips" style="margin:-4px 0 12px"><button class="chip" data-goto="gear" style="flex:1">🛒 낚시용품 추천 — 브랜드 신상·히트·후기</button></div>
     <div class="chips" style="margin:-4px 0 12px"><button class="chip" data-goto="send" style="flex:1">📍 내 위치 · 📷 사진 — 카톡·문자로 보내기</button></div>
-    <section class="card" id="heroCard">
-      <div class="hero"><div class="score 미확인" id="bestScore">—<small>지수</small></div>
-        <div><div class="small muted">오늘 가장 좋은 바다</div><div style="font:800 22px inherit" id="bestName">—</div><div class="small" id="bestInfo"></div></div></div>
-      <a class="wrnote" href="https://www.weather.go.kr/w/special-report/overall.do" target="_blank" rel="noopener"><b>⚠ 특보 미반영</b> — 특보 중에도 「양호」로 나올 수 있어요. <u>기상청 특보 보기 ↗</u></a>
-      <div class="small muted" id="dayText"></div>
-      <div class="small" id="hazard" role="status"></div>
-    </section>
+    <div class="small card" id="hazard" role="status" style="margin-bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px"></div>
     <section class="card" id="evCard" hidden><h2>🎪 이번 주 지역 행사 <small id="evSub"></small></h2>
       <div id="evStale" role="status" hidden style="background:#F5C46B;color:#2A1E00;border-radius:8px;padding:8px 11px;font-size:13.5px;line-height:1.5"></div>
       <div class="chips" id="evFilter"></div>
@@ -279,6 +274,7 @@
 <script src="sendloc.js"></script>
 <script src="sky.js"></script>
 <script src="app.js"></script>
+<script src="bento.js"></script>
 <script src="mine.js"></script>
 <script src="yearend.js"></script>
 <script src="stats.js"></script>

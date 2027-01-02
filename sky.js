@@ -62,13 +62,13 @@
   function fall(g, w, h, ps, d, t, dt, a) {
     const s = slant(d), snow = d.k === 'snow';
     if (snow) {
-      g.fillStyle = `rgba(255,255,255,${a})`;
+      g.fillStyle = `rgba(255,255,255,${a})`; g.strokeStyle = "rgba(70,115,135,.35)"; g.lineWidth = .7;
       for (const p of ps) {
         p.y += dt * (38 + 46 * p.z) / h; p.x += dt * (s * 70 + Math.sin(t * 1.1 + p.p) * 14) / w;
-        g.beginPath(); g.arc(p.x * w, p.y * h, 1 + 2.6 * p.z, 0, 6.283); g.fill();
+        g.beginPath(); g.arc(p.x * w, p.y * h, 1 + 2.6 * p.z, 0, 6.283); g.fill(); if (a < .6) g.stroke();
       }
     } else {
-      g.strokeStyle = `rgba(176,214,240,${a})`; g.lineWidth = 1.3; g.beginPath();
+      g.strokeStyle = a < .6 ? `rgba(125,175,210,${Math.min(1, a * 1.4)})` : `rgba(176,214,240,${a})`; g.lineWidth = 1.3; g.beginPath();
       for (const p of ps) {
         const v = 430 + 330 * p.z, L = 9 + 11 * p.z;
         p.y += dt * v / h; p.x += dt * v * s / w;
