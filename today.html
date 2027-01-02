@@ -77,7 +77,7 @@
       <section class="card" aria-labelledby="hPick">
         <h2 id="hPick"><b>🧭 오늘의 추천 코스</b><span>출조 + 지역 탐방</span></h2>
         <div id="picks" style="display:grid;gap:8px"></div>
-        <div class="muted" style="font-size:12.5px;margin-top:6px">⚠ 이 화면의 출조 지수는 <b>특보 미반영</b>이에요. <a class="lawv" href="https://www.weather.go.kr/w/special-report/overall.do" target="_blank" rel="noopener" style="color:inherit">기상청 특보 보기 ↗</a></div>
+        <div class="muted" style="font-size:12.5px;margin-top:6px"><span id="warnNote">⚠ 이 화면의 출조 지수는 <b>특보 미반영</b>이에요.</span> <a class="lawv" href="https://www.weather.go.kr/w/special-report/overall.do" target="_blank" rel="noopener" style="color:inherit">기상청 특보 보기 ↗</a></div>
       </section>
       <section class="card" aria-labelledby="hTurn" id="turnCard" hidden>
         <h2 id="hTurn"><b>⏳ 언제부터 나빠지나</b><span id="turnSub"></span></h2>
@@ -186,7 +186,8 @@ const dow = s => '일월화수목금토'[new Date(s + 'T12:00:00').getDay()];
 const seaPt = (n, la, lo) => ({ 서해: [la, lo - .15], 동해: [la, lo + .15], 남해: [la - .12, lo], 제주: [la + (n === '서귀포' ? -.1 : .1), lo] }[n === '울릉' ? '동해' : seaOf(n)]);
 const portOf = n => n === '울릉' ? [n, 37.48, 130.90] : PORTS.find(p => p[0] === n);
 const TN = { at: 0, H: {}, fail: false, all: false };
-const pickDay = p => /^\d{4}-\d\d-\d\d$/.test(p.day || '') ? p.day : D.scoreDay;
+const DAY0 = D.scoreDay, BASE = Object.keys(D.scores); let LIVE = null, liveKey = '';   // 코스 날짜는 처음 자료 그대로, 지수만 PC가 새로 계산한 값으로
+const pickDay = p => /^\d{4}-\d\d-\d\d$/.test(p.day || '') ? p.day : DAY0;
 const turnOf = (n, day) => TN.H[n] && day && window.AnglerKit ? AnglerKit.turn(TN.H[n], day) : null;
 const turnCls = o => o.k === 'none' ? 'ok' : o.lv >= 3 ? 'bad lv3' : 'bad';
 async function loadTurns() {
@@ -226,7 +227,8 @@ function render() {
   $('stale').hidden = age < 1;
   $('stale').innerHTML = age < 1 ? '' : `<b>📅 ${age === 1 ? '어제' : age + '일 전'}(${dshort(D.date)}) 소식이에요.</b> ` + (oldScore ? `출조 지수도 <b>${dshort(D.scoreDay)}(${dow(D.scoreDay)}) 예보</b>라 지금 바다와 달라요. 출조 전에 새 예보를 꼭 확인하세요.` : '새 소식이 아직 올라오지 않았어요.');
   document.body.classList.toggle('oldscore', oldScore);
-  $('src').textContent = `수집 ${D.collectedAt} · 출조 지수는 ${dshort(D.scoreDay)}(${dow(D.scoreDay)}) 예보`;
+  $('src').textContent = `수집 ${D.collectedAt} · 출조 지수는 ${dshort(D.scoreDay)}(${dow(D.scoreDay)}) 예보${LIVE ? ` · ${LIVE.time} 다시 계산` : ''}`;
+  const wa = LIVE ? LIVE.warnAt : D.warnAt; if (wa) $('warnNote').innerHTML = `⚠ 출조 지수에 기상청 <b>앞바다·육상 특보(${esc(wa)} 수신)</b>를 반영했어요. 먼바다 특보와 예비특보는 들어 있지 않아요.`;
   if (state.home) $('src').textContent = `📍 기준 지역 ${state.home.name} · ` + $('src').textContent;
   $('seaChips').innerHTML = ['전체', '서해', '남해', '동해', '제주'].map(s => `<button class="chip" data-sea="${s}" aria-pressed="${state.sea === s}">${s}</button>`).join('');
   $('tagChips').innerHTML = ['전체', '가족', '교육', '힐링', '먹거리', '바다'].map(s => `<button class="chip" data-tag="${s}" aria-pressed="${state.tag === s}">${s === '전체' ? '모든 행사' : '#' + s}</button>`).join('');
@@ -244,7 +246,8 @@ function render() {
     : '<div class="empty">이 바다에는 조과 기록이 없습니다.</div>';
 
   // 추천 코스
-  $('picks').innerHTML = D.picks.filter(p => inSea(p.region)).map(p => { const ev = D.events.find(e => e.id === p.event) || {}, s = D.scores[p.region];
+  $('picks').innerHTML = D.picks.filter(p => inSea(p.region)).map(p => { const ev = D.events.find(e => e.id === p.event) || {}, s = LIVE && LIVE.day !== pickDay(p) ? null : D.scores[p.region];   // 다른 날 지수는 붙이지 않음
+   
     return `<div class="pick">${ev.img ? `<img src="${esc(ev.img)}" alt="${esc(ev.title)}" loading="lazy">` : '<div></div>'}<div style="display:grid;gap:3px;min-width:0">
       <b>${esc(p.title)}</b><span>${s ? `<span class="score ${s[1]}">${esc(p.region)} ${s[0]} ${s[1]}</span>` : ''} <span class="dim">${esc(ev.title || '')}</span></span>${ev.start ? periodHtml(ev.start, ev.end) : ''}
       <span class="muted" style="font-size:12px">${esc(p.why)}</span>${pickTurn(p)}</div></div>`; }).join('') || '<div class="empty">이 바다의 추천 코스가 없습니다.</div>';
@@ -276,7 +279,16 @@ function render() {
 let funApi = null; try { funApi = window.FunBoard && FunBoard.mount($('funRoot'), { sea: window.SEA_DATA, today: window.TODAY_DATA, story: window.Story, net: true, inPC: !!(window.chrome && window.chrome.webview) }); } catch (e) {}
 // PC 운전 개요 안에서는 이 화면에 스크롤을 두지 않고, 길이를 알려 주어 메인 화면 스크롤 하나로 봄
 const skyFall = window.SkyFx && window.chrome && window.chrome.webview ? SkyFx.embed(document.querySelector('.wrap'), post) : null;
-window.todayApi = { sky(x) { if (skyFall) skyFall.set(x); }, view(t, h) { if (skyFall) skyFall.view(t, h); }, setRegion(name, lat, lon) { state.home = { name, lat, lon }; render(); if (funApi) funApi.setRegion(name, lat, lon); } };   // PC 운전 개요의 기준 지역: 가까운 행사부터
+// PC가 5분마다 계산한 지수로 바꿔, 위쪽 지역 타일과 점수가 다르지 않게 함(2027-01-02)
+function goLive(x) {
+  const k = JSON.stringify([x.day, x.warnAt, x.list]); if (!x.list.length || k === liveKey) return;
+  liveKey = k; LIVE = x; D.scoreDay = x.day;
+  const m = new Map(x.list.map(r => [r[0], r.slice(1)])), s = {};
+  BASE.concat(D.picks.map(p => p.region)).forEach(n => { if (m.has(n)) s[n] = m.get(n)[0] == null ? ['—', '미확인', ''] : m.get(n); });
+  D.scores = Object.fromEntries(Object.entries(s).sort((a, b) => (+b[1][0] || 0) - (+a[1][0] || 0)));
+  render();
+}
+window.todayApi = { live: goLive, sky(x) { if (skyFall) skyFall.set(x); }, view(t, h) { if (skyFall) skyFall.view(t, h); }, setRegion(name, lat, lon) { state.home = { name, lat, lon }; render(); if (funApi) funApi.setRegion(name, lat, lon); } };   // PC 운전 개요의 기준 지역: 가까운 행사부터
 render(); loadTurns();
 // 📺 영상 제목으로 본 조황 — tools\bake-youtube.ps1(채널 공개 RSS, 키 없음)이 매일 만드는 yt-data.js. 제목·날짜·링크만, 실제 조과 확인 안 됨
 (function yt() {
