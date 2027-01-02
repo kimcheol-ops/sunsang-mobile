@@ -6,7 +6,7 @@
  * 항목: { law, title, stage: '발의'|'위원회 심사'|'본회의 통과'|'공포'|'시행 예정'|'시행'|'입법예고', date, effective?, summary, src: [{ name, url }], final }
  */
 window.LAW_DATA = {
-  at: '2027-01-01',
+  at: '2027-01-02',
   note: '참고용입니다. 법안은 국회 심사 중에 바뀌거나 폐기될 수 있으니 원문으로 확인하세요.',
   items: [
     { law: '수산자원관리법 시행령', title: '어업인이 아닌 사람의 해루질 시간·장소·양을 정하는 시행령 개정안(해양수산부 공고 제2026-1486호) — 의견 접수는 12월 29일에 끝났어요', stage: '입법예고', date: '2026-11-19', until: '2026-12-29', effective: '2027-04-01',
@@ -14,7 +14,7 @@ window.LAW_DATA = {
       src: [{ name: '국민참여입법센터 공고 원문(법령안 첨부)', url: 'https://opinion.lawmaking.go.kr/gcom/ogLmPp/89526' }], final: false },
     { law: '어촌·어항법', title: '어항 낚시 금지, 다시 고치기로 — 해양수산부 「모든 어항에서 낚시 원칙 허용」 재개정 추진(12월 30일 발표). 지금 공포된 법률 제21571호는 어항구역 포획·채취 금지', stage: '시행 예정', date: '2026-04-21', effective: '2027-04-22',
       summary: '방파제·항구 낚시와 관련 있어요. 지금 공포된 법은 2027년 4월 22일부터 어항구역에서 수산동식물을 잡는 것을 원칙적으로 금지해요(과태료 최대 200만 원). 해양수산부는 12월 30일, 이를 바꿔 모든 어항에서 낚시를 원칙적으로 허용하고 어업에 방해되거나 사고 위험이 큰 구역만 금지하도록 법을 다시 고치겠다고 밝혔어요. 아직 계획이고 법이 바뀐 것은 아니에요. 4월 22일 전에 고치지 못하면 단속을 미루는 방안도 검토한다고 했어요. 위험구역 출입통제(방파제 등)는 예정대로 시행돼요.',
-      src: [{ name: '국가법령정보센터 개정문', url: 'https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=285483&viewCls=lsRvsDocInfoR' }, { name: '파이낸셜뉴스 2026-12-30', url: 'https://www.fnnews.com/news/202612302242096370' }, { name: '해사신문 재개정 기사', url: 'http://www.haesanews.com/news/articleView.html?idxno=154268' }], final: true },
+      src: [{ name: '국가법령정보센터 개정문', url: 'https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=285483&viewCls=lsRvsDocInfoR' }, { name: '파이낸셜뉴스 2026-12-30', url: 'https://www.fnnews.com/news/202612302242096370' }, { name: '연합뉴스 2026-12-30', url: 'https://www.koreancenter.or.kr/news/articleView.html?idxno=1461193' }, { name: '해사신문 재개정 기사', url: 'http://www.haesanews.com/news/articleView.html?idxno=154268' }], final: true },
     { law: '낚시 관리 및 육성법', title: '낚시어선 승선자명부를 정보시스템으로 제출하도록 하는 개정안(문금주 의원 등 15인)', stage: '위원회 심사', date: '2026-11-26',
       summary: '출항신고서와 승선자명부를 정보시스템으로 내도록 하고, 시스템·통신망 장애 때는 다른 방법도 허용하는 내용이라고 보도됐어요. 2026년 8월 기준 명부의 87.1%가 문자메시지로 제출됐다고 해요.',
       src: [{ name: '열려라국회 법안 상세', url: 'https://watch.peoplepower21.org/BillDetail/2223273' }, { name: '뉴데일리 2026-11-27', url: 'https://gj.newdaily.co.kr/site/data/html/2026/11/27/2026112750239.html' }], final: false },

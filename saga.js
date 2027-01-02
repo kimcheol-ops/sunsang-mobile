@@ -218,6 +218,12 @@
       ['angler', '바로: 그럼 잡자마자 내장을 빼고 얼음에 넣을게. 날로 먹고 싶으면 어떻게 해?'],
       ['ok', '물결이: 영하 20도 아래에서 꼬박 하루 얼리거나, 속까지 푹 익히기! 회를 먹고 배가 많이 아프면 병원으로. 넷째 약속!']],
       '잡은 물고기는 내장을 바로 빼요. 고래회충은 60℃ 이상에서 1분 이상 익히거나, 영하 20℃ 이하에서 24시간 얼리면 막을 수 있어요(정부 정책브리핑 안내).', 'gut', '🧊 바로 빼고, 익히거나 얼리기', '물고기마다 세 단계를 해요. ① 싱싱함이 떨어지기 전에 내장 빼기 ② 주문에 맞는 온도 고르기 ③ 맞는 시간 고르기. 6마리를 손질하고, 실수 3번이면 끝이에요. (숫자 키 1~3)'],
+    ['딱 먹을 만큼, 함께 나눠요', [
+      ['fish', '새봄: 오늘 잡은 물고기를 전부 구워서 산더미처럼 쌓아 놓자! 많으면 좋잖아?'],
+      ['mermaid', '물결이: 잠깐! 먹을 만큼만 굽자. 그리고 생선을 못 먹는 친구가 있는지 먼저 물어봐야 해.'],
+      ['angler', '바로: 아, 알레르기! 그럼 한 사람씩 물어보고 접시에 맞게 담을게. 남은 건 식탁에 두면 안 되지?'],
+      ['ok', '물결이: 맞아. 남은 건 바로 냉장고에 넣고, 다시 먹을 땐 속까지 데우기. 고맙게 먹고 남기지 않기 — 시즌 7 다섯 약속 완성!']],
+      '굽기 전에 몇 토막 먹을지, 못 먹는 음식이 있는지 물어봐요. 남은 음식은 식탁에 오래 두지 말고 바로 냉장고에 넣어요.', 'share', '🍽️ 딱 먹을 만큼 나누기', '친구들의 말을 기억해 접시를 눌러 토막 수를 맞춰요(0~3). 알레르기가 있는 친구는 0토막! 3번째 밥상부터는 말이 잠시 뒤에 가려져요. 밥상 5개를 차리고, 실수 3번이면 끝이에요. (숫자 키 1~4 접시, Enter 나누기)'],
   ];
   // 시즌 표: [시즌 이름, 시작 화(0부터), 끝(미포함), 배지 그림, 배지 이름, 완주 문구]
   const SEASONS = [
@@ -1409,7 +1415,36 @@
     const kd = e => { if (e.key >= '1' && e.key <= '3') take(+e.key - 1); }; addEventListener('keydown', kd); set();
     return () => { on = false; clearInterval(iv); clearTimeout(tm); removeEventListener('keydown', kd); };
   }
-  const GAMES = { gut: gGut, unknown: gUnknown, grill: gGrill, board7: gBoard7, recycle: gRecycle, team: gTeam, foam: gFoam, line: gLine, micro: gMicro, litter: gLitter, cool: gCool, warm: gWarm, vest: gVest, seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
+  /* 35화 게임 — 말을 기억해 먹을 만큼만 담기(알레르기는 0) → 남은 음식 고르기. */
+  function gShare(el, done) {
+    const NEED = 5, WHO = ['👧 새봄', '👦 바로', '👵 할머니', '👨 아빠', '👩 엄마', '🧑‍✈️ 선장님'], SAY = ['생선 알레르기가 있어요', '한 토막이면 돼요', '두 토막 주세요', '배고파요, 세 토막!'];
+    const mix = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    let on = true, lock = false, i = 0, miss = 0, step = 0, G = [], left = 0, full = 1, seen = 0, opt = [], say = '친구들의 말을 잘 들어요!', tm = 0, last = performance.now();
+    const hid = () => i >= 2 && seen <= 0;
+    function set() { const n = i < 1 ? 3 : 4, w = mix(WHO).slice(0, n), k = mix([0, 1, 2, 3]).slice(0, n); G = w.map((p, j) => ({ p, want: k[j], got: 1 })); step = 0; seen = 5; full = left = 20; lock = false; last = performance.now(); draw(); }
+    function draw() {
+      el.innerHTML = `<div class="hud"><span>🍽️ 밥상 ${i + 1} / ${NEED}</span><span>❌ 실수 ${miss} / 3</span></div><div class="sbox" style="background:#0E2236">
+        <div style="height:10px;border-radius:6px;background:#14222E;overflow:hidden"><i data-tb style="display:block;height:100%;width:100%;background:#4FC0E8"></i></div>
+        ${step === 0 ? `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">${G.map((g, k) => `<button type="button" class="sbtn ghost" data-p="${k}" data-want="${g.want}" aria-label="${g.p} 접시, ${g.got}토막" style="min-height:104px;padding:6px 4px;word-break:keep-all;display:grid;gap:2px;justify-items:center"><span>${g.p}</span><span style="font-size:13px;color:#F2E6C9;min-height:34px">${hid() ? '💭 뭐라고 했더라?' : `“${SAY[g.want]}”`}</span><b style="font-size:16px">${g.got ? '🐟'.repeat(g.got) + ` ${g.got}토막` : '🚫 0토막'}</b></button>`).join('')}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center"><button type="button" class="sbtn" data-ok>나눠 주기</button>${hid() ? '<button type="button" class="sbtn ghost" data-re>다시 듣기(-4초)</button>' : ''}</div>`
+        : `<b style="text-align:center">다 먹고 조금 남았어요. 어떻게 할까요?</b><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${opt.map((a, k) => `<button type="button" class="sbtn ghost" data-a="${k}" data-ok2="${a[1]}" style="min-height:76px;padding:6px 2px;word-break:keep-all">${a[0]}</button>`).join('')}</div>`}
+        <div style="text-align:center;min-height:42px" class="muted" data-say aria-live="polite">${esc(say)}</div></div>`;
+      el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => tap(+b.dataset.p)); el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => pickA(+b.dataset.a));
+      const o = el.querySelector('[data-ok]'), r = el.querySelector('[data-re]'); if (o) o.onclick = give; if (r) r.onclick = () => { if (!lock) { left -= 4; seen = 3; draw(); } }; }
+    function tap(k) { if (!on || lock || step || !G[k]) return; G[k].got = (G[k].got + 1) % 4; draw(); }
+    function judge(hit, text, next) { lock = true; say = (hit ? '⭕ ' : '❌ ') + text; if (hit) good(); else { miss++; bad(); } el.querySelector('[data-say]').textContent = say; el.querySelectorAll('button').forEach(b => b.disabled = true);
+      tm = setTimeout(() => { if (!on) return; if (miss >= 3) return done(0, '실수가 3번이에요. 먼저 물어보고, 먹을 만큼만! 알레르기가 있는 친구는 꼭 기억해요. 다시 도전!'); next(); }, hit ? 1000 : 2600); }
+    function give() { if (!on || lock || step) return; const w = G.find(g => g.want === 0 && g.got) || G.find(g => g.want !== g.got);
+      if (!w) judge(true, '모두 딱 맞게 담았어요!', () => { step = 1; opt = mix([['🧊 식혀서 바로 냉장고에', 1], ['🌙 식탁에 밤새 두기', 0], ['🌊 바다에 버리기', 0]]); full = left = 10; last = performance.now(); say = '남은 음식도 소중해요.'; lock = false; draw(); });
+      else judge(false, w.want === 0 ? `${w.p}: 생선 알레르기가 있어요. 조금도 담으면 안 돼요!` : `${w.p}: 「${SAY[w.want]}」라고 했어요.`, () => { say = '새 밥상이에요. 다시 잘 들어 봐요.'; set(); }); }
+    function nextTable() { if (++i >= NEED) return done(miss === 0 ? 3 : miss === 1 ? 2 : 1, `밥상 5개를 남김없이 나눴어요! 실수 ${miss}번. 잡은 만큼 고맙게, 먹을 만큼만!`); say = '다음 밥상! 말을 잘 들어요.'; set(); }
+    function pickA(k) { if (!on || lock || !step) return; const hit = opt[k][1] === 1; judge(hit, hit ? '냉장고에 넣고, 다시 먹을 땐 속까지 데워요.' : '상온에 오래 두면 상하고, 바다에 버리면 바다가 더러워져요. 냉장고로!', nextTable); }
+    const iv = setInterval(() => { const n = performance.now(), dt = Math.min(.25, (n - last) / 1000); last = n; if (!on || lock) return; left -= dt; if (!step && i >= 2 && seen > 0 && (seen -= dt) <= 0) draw(); const b = el.querySelector('[data-tb]'); if (b) { b.style.width = Math.max(0, left / full * 100) + '%'; b.style.background = left < 4 ? '#E0504F' : '#4FC0E8'; }
+      if (left <= 0) judge(false, '시간이 다 됐어요.', step ? nextTable : () => { say = '새 밥상이에요. 천천히 들어 봐요.'; set(); }); }, 100);
+    const kd = e => { if (e.key >= '1' && e.key <= '4') step ? (opt[+e.key - 1] && pickA(+e.key - 1)) : tap(+e.key - 1); else if (e.key === 'Enter' && !step && (e.target || {}).tagName !== 'BUTTON') give(); }; addEventListener('keydown', kd); set();
+    return () => { on = false; clearInterval(iv); clearTimeout(tm); removeEventListener('keydown', kd); };
+  }
+  const GAMES = { share: gShare, gut: gGut, unknown: gUnknown, grill: gGrill, board7: gBoard7, recycle: gRecycle, team: gTeam, foam: gFoam, line: gLine, micro: gMicro, litter: gLitter, cool: gCool, warm: gWarm, vest: gVest, seasick: gSeasick, far: gFar, thunder: gThunder, plan: gPlan, fog: gFog, sky: gSky, buoy: gBuoy, clean: gClean, swell: gSwell, tide: gTide, lamp: gLamp, pack: gPack, board: gBoard, bite: gBite, measure: gMeasure, sort: gSort, mud: gMud, zone: gZone, rock: gRock, rescue: gRescue, friends: gFriends };
 
   /* ---------- 화면 ---------- */
   function view(el, opts) {
