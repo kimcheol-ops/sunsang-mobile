@@ -24,8 +24,8 @@
   .card h2 b { color: var(--fg); font-size: 14px; }
   .notice { background: #2A2412; border: 1px solid #5A4A1E; color: var(--warn); border-radius: 6px; padding: 6px 9px; font-size: 12px; }
   .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-  .shot { border-radius: 8px; overflow: hidden; background: #11151A; border: 1px solid #2C343D; display: grid; }
-  .shot .pic { position: relative; aspect-ratio: 4 / 3; max-width: 100%; }
+  .shot { border-radius: 8px; overflow: hidden; background: #11151A; border: 1px solid #2C343D; display: grid; grid-template-columns: minmax(0, 1fr); }
+  .shot .pic { position: relative; aspect-ratio: 4 / 3; max-width: 100%; min-width: 0; }
   .shot .pic svg { width: 100%; height: 100%; display: block; }
   .shot .badge { position: absolute; left: 6px; top: 6px; background: #000A; color: #fff; border-radius: 4px; padding: 1px 6px; font-size: 11px; }
   .shot .sample { position: absolute; right: 6px; top: 6px; background: var(--warn); color: #2A2412; border-radius: 4px; padding: 1px 6px; font: 700 11px inherit; }
@@ -53,12 +53,12 @@
   .turn { font-size: 12.5px; line-height: 1.45; } .turn.bad { color: var(--warn); } .turn.lv3 { color: var(--bad); } .turn.ok { color: var(--muted); } .turnrow { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; background: #11151A; border-radius: 6px; padding: 6px 9px; }
   .near { font-size: 12px; } .near .score { font: 700 11.5px Consolas, monospace; padding: 0 5px; border-radius: 4px; }
   .foot { color: var(--dim); font-size: 11px; line-height: 1.6; }
+  body .fun .toon { max-height: none; overflow: hidden; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); } body #f-toon { grid-column: 1 / -1; }   /* 만화도 칸 안 스크롤 없이: 넓은 화면에서는 여러 줄로 펼침(왼쪽→오른쪽) */
   @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <section id="skyCard" hidden></section>
   <header>
     <h1>🌅 오늘의 바다 소식</h1><span class="date" id="date"></span>
     <div class="chips" id="seaChips"></div>
@@ -274,9 +274,9 @@ function render() {
   document.querySelectorAll('[data-tag]').forEach(b => b.onclick = () => { state.tag = b.dataset.tag; render(); });
 }
 let funApi = null; try { funApi = window.FunBoard && FunBoard.mount($('funRoot'), { sea: window.SEA_DATA, today: window.TODAY_DATA, story: window.Story, net: true, inPC: !!(window.chrome && window.chrome.webview) }); } catch (e) {}
-let sky = null;
-function skyGo(r) { if (!window.SkyFx || !(window.chrome && window.chrome.webview)) return; if (sky) return sky.setRegion(r); const el = $('skyCard'); el.hidden = false; sky = SkyFx.mount(el, { region: r, page: true, onKind: k => post({ type: 'sky', ...k }) }); }
-window.todayApi = { setRegion(name, lat, lon) { state.home = { name, lat, lon }; render(); skyGo({ name, lat, lon }); if (funApi) funApi.setRegion(name, lat, lon); } };   // PC 운전 개요의 기준 지역: 가까운 행사부터
+// PC 운전 개요 안에서는 이 화면에 스크롤을 두지 않고, 길이를 알려 주어 메인 화면 스크롤 하나로 봄
+const skyFall = window.SkyFx && window.chrome && window.chrome.webview ? SkyFx.embed(document.querySelector('.wrap'), post) : null;
+window.todayApi = { sky(x) { if (skyFall) skyFall.set(x); }, view(t, h) { if (skyFall) skyFall.view(t, h); }, setRegion(name, lat, lon) { state.home = { name, lat, lon }; render(); if (funApi) funApi.setRegion(name, lat, lon); } };   // PC 운전 개요의 기준 지역: 가까운 행사부터
 render(); loadTurns();
 // 📺 영상 제목으로 본 조황 — tools\bake-youtube.ps1(채널 공개 RSS, 키 없음)이 매일 만드는 yt-data.js. 제목·날짜·링크만, 실제 조과 확인 안 됨
 (function yt() {

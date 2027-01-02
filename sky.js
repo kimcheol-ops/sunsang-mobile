@@ -58,7 +58,7 @@
   const count = (d, area) => !d ? 0 : Math.min(160, Math.round(({ rain: [0, 34, 70, 120], storm: [0, 120, 120, 120], snow: [0, 26, 52, 90] }[d.k] || [0, 0, 0, 0])[d.n] * Math.min(1.5, Math.max(.5, area / 300000))));
   const drop = (w, h) => ({ x: Math.random(), y: Math.random(), z: .45 + Math.random() * .55, p: Math.random() * 6.28 });
   // 바람이 부는 쪽으로 기울임: 서풍(270°)이면 오른쪽으로
-  const slant = d => d.wind == null || d.dir == null ? 0 : Math.max(-.6, Math.min(.6, -Math.sin(d.dir * Math.PI / 180) * d.wind / 14));
+  const slant = d => num(d.slant) != null ? d.slant : d.wind == null || d.dir == null ? 0 : Math.max(-.6, Math.min(.6, -Math.sin(d.dir * Math.PI / 180) * d.wind / 14));
   function fall(g, w, h, ps, d, t, dt, a) {
     const s = slant(d), snow = d.k === 'snow';
     if (snow) {
@@ -156,5 +156,34 @@
     draw(); refresh(); if (!calm) requestAnimationFrame(frame);
     return { setRegion(r) { if (r.name === region.name && r.lat === region.lat) return; region = r; d = undefined; demo = null; refresh(); }, refresh, test: x => { ++seq; busy = false; d = x; draw(); } };
   }
-  W.SkyFx = { mount, kind, read };
+  // PC 메인 화면 안에 끼운 웹 화면: 자기 스크롤을 없애고 길이·휠·자리 이동을 바깥(PC 프로그램)에 알림. set/view가 있으면 보이는 부분에만 눈·비를 내림
+  function embed(box, post) {
+    document.documentElement.style.overflow = 'hidden';
+    let tall = 0; const size = () => { const h = Math.ceil(box.getBoundingClientRect().height); if (h > 0 && h !== tall) { tall = h; post({ type: 'height', h }); } };
+    new ResizeObserver(size).observe(box); size();
+    W.addEventListener('wheel', e => { if (e.ctrlKey) return; e.preventDefault(); post({ type: 'wheel', dy: e.deltaMode === 1 ? e.deltaY * 32 : e.deltaY }); }, { passive: false });
+    W.addEventListener('keydown', e => { const dy = { PageDown: 600, PageUp: -600, ArrowDown: 60, ArrowUp: -60, Home: -1e6, End: 1e6 }[e.key]; if (dy && !e.defaultPrevented && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) { e.preventDefault(); post({ type: 'wheel', dy }); } });
+    W.addEventListener('focusin', e => { const r = e.target.getBoundingClientRect(); if (e.target.matches && e.target.matches(':focus-visible')) post({ type: 'show', y: r.top, h: r.height }); });
+    Element.prototype.scrollIntoView = function () { const r = this.getBoundingClientRect(); post({ type: 'show', y: r.top, h: r.height }); };
+    let d = null, pg = null, run = false, last = 0; const ps = [];
+    const calm = W.matchMedia && W.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function step(ms) {
+      if (!d) { run = false; pg.hidden = true; return; }
+      requestAnimationFrame(step); if (document.hidden || ms - last < 32) return;
+      const dt = Math.min(.06, (ms - last) / 1000) || .03; last = ms;
+      const w = pg.clientWidth, h = pg.clientHeight; if (!w || !h) return;
+      if (pg.width !== w || pg.height !== h) { pg.width = w; pg.height = h; }
+      const g = pg.getContext('2d'); g.clearRect(0, 0, w, h); while (ps.length < count(d, w * h)) ps.push(drop()); ps.length = count(d, w * h);
+      fall(g, w, h, ps, d, ms / 1000, dt, d.k === 'snow' ? .5 : .34);
+    }
+    return {
+      set(x) {
+        d = x && x.kind && !calm ? { k: x.kind, n: x.level, slant: x.slant } : null; if (!d) return;
+        if (!pg) { pg = document.createElement('canvas'); pg.setAttribute('aria-hidden', 'true'); pg.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:0;pointer-events:none;z-index:15'; document.body.append(pg); if (this.v) this.view(...this.v); }
+        pg.hidden = false; if (!run) { run = true; requestAnimationFrame(step); }
+      },
+      view(t, h) { this.v = [t, h]; if (pg) { pg.style.top = t + 'px'; pg.style.height = h + 'px'; } },
+    };
+  }
+  W.SkyFx = { mount, kind, read, embed };
 })(window);
